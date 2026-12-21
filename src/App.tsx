@@ -10,11 +10,8 @@ import SocialsCard from './components/socials-card/socials-card'
 import SpotifyCard from './components/spotify-card/spotify-card'
 import Welcome from './components/welcome/welcome'
 import { experienceData } from './data/experience'
-/* import useSpotifyWebhookSubscription from './hooks/useSpotifyWebhookSubscription'
- */
 
 function App() {
-  /* useSpotifyWebhookSubscription(); */
   return (
     <>
       <Intro />

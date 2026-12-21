@@ -47,9 +47,51 @@
             }
         }
 
+        .track-link {
+            color: inherit;
+            text-decoration: none;
+            min-width: 0;
+
+            &:hover .track-name { text-decoration: underline; }
+        }
+
+        .album-art {
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            border-radius: sizes.$spacing-2;
+            object-fit: cover;
+        }
+
+        .track-text {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 4px;
+            min-width: 0;
+            text-align: left;
+
+            .track-name, .track-artists {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .track-name { font-size: sizes.$spacing-4; color: #fff; }
+            .track-artists { line-height: 1.2; }
+        }
+
         .playback {
             height: 2px;
             background-color: #ffffff1f;
+            border-radius: 1px;
+            overflow: hidden;
+
+            .playback-progress {
+                height: 100%;
+                background-color: #1db954;
+                transition: width 1s linear;
+            }
         }
 
         .text {

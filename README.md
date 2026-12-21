@@ -35,19 +35,14 @@ The project uses pnpm by default. If you prefer npm or yarn, delete the existing
 - `pnpm run deploy` production build followed by `wrangler deploy`
 - `pnpm run cf-typegen` regenerate worker type definitions
 
-## Spotify Webhook Auto-Subscription
+## Worker APIs
 
-When the React app boots it automatically sends a subscription request to the provider Worker and logs the response in the browser console. Configure the following environment variables locally (e.g. via `.env.local`) so Vite can inject them into the bundle:
+The Worker serves two read-only endpoints that the page polls. Both call upstream services server-side and cache briefly at the edge, so the browser never needs CORS access or tokens.
 
-```
-VITE_SPOTIFY_PROVIDER_URL=https://api.goncalo2k.com
-VITE_SPOTIFY_WEBHOOK_URL=https://your-site.com/api/spotify
-VITE_SPOTIFY_ADMIN_TOKEN=replace-me
-# optional:
-VITE_SPOTIFY_SIGNING_SECRET=my-secret
-```
+- `GET /api/photos`: every photo from the image-gallery API (`IMAGE_GALLERY_URL`), cached for 5 minutes.
+- `GET /api/spotify/now-playing`: the current Spotify track from the provider's public `/spotify/currently-playing` (`SPOTIFY_PROVIDER_URL`), normalised to `{ status: "playing" | "paused" | "idle" | "offline", ... }` and cached for 15 seconds.
 
-These values are embedded in the client build, so treat them accordingly.
+Both URLs are plain `vars` in `wrangler.jsonc`. Never put the provider's admin token in a `VITE_` variable: those are built into the public bundle.
 
 ## Project Layout
 
