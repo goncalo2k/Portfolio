@@ -2,17 +2,17 @@
     display: grid;
     grid-template-columns: 11em minmax(0, 1fr);
     gap: 8px 40px;
-    padding: 28px 0;
+    padding: 32px 0;
     border-top: 1px solid var(--line);
 
-    &__when { color: var(--fog); font-size: 15px; padding-top: 4px; }
+    // Lines up with the first line of the role title (22px at line-height 1.2).
+    &__when { color: var(--fog); font-size: 15px; line-height: 1.55; padding-top: 2px; }
 
-    h3 {
-        font-size: 24px;
+    &__title {
+        font-size: 22px;
         font-weight: 700;
         letter-spacing: -0.01em;
-
-        small { font-weight: 500; color: var(--fog); font-size: 17px; margin-left: 8px; }
+        line-height: 1.2;
     }
 
     &__now {
@@ -21,55 +21,42 @@
         color: var(--ink);
         font-size: 13px;
         font-weight: 700;
+        line-height: 1.4;
         border-radius: 999px;
-        padding: 2px 10px;
+        padding: 1px 10px;
         margin-left: 10px;
-        vertical-align: 4px;
+        vertical-align: 3px;
     }
 
-    p { margin: 8px 0 0; max-width: 64ch; }
+    & &__where { margin: 4px 0 0; font-size: 16px; font-weight: 500; color: var(--fog); }
 
-    &__skills {
-        display: grid;
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-        gap: 14px 32px;
-        max-width: 900px;
-        margin-top: 16px;
+    & &__summary { margin: 14px 0 8px; max-width: 64ch; }
 
-        h4 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--fog); }
+    &__did {
+        margin: 0;
+        padding-left: 1.1em;
+        max-width: 66ch;
+        font-size: 16px;
+        line-height: 1.55;
+
+        li { margin-bottom: 6px; }
     }
-
-    & &__other { margin: 0; }
-
-    &__toggle {
-        all: unset;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 44px;
-        margin-top: 4px;
-        cursor: pointer;
-        color: var(--fog);
-        font-size: 15px;
-
-        &:hover { color: var(--orange-strong); }
-        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 2px; border-radius: 4px; }
-    }
-
-    &__did { margin: 0; padding-left: 1.1em; max-width: 66ch; }
-    &__did li { margin-bottom: 6px; }
 
     @media (max-width: 860px) {
         grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
 
-        &__skills { grid-template-columns: minmax(0, 1fr); }
+        &__when { padding-top: 0; }
     }
 }
 
 .stack {
     display: grid;
-    gap: 6px;
-    margin: 0;
+    gap: 4px;
+    margin: 16px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
 
     > div {
         display: grid;
@@ -79,13 +66,15 @@
         @media (max-width: 600px) { grid-template-columns: minmax(0, 1fr); gap: 0; }
     }
 
-    dd { margin: 0; }
+    dd { margin: 0; color: var(--fog); }
 
-    &__area {
+    &__label {
         font-weight: 600;
+
         &--frontend { color: var(--area-frontend); }
         &--backend { color: var(--area-backend); }
         &--data { color: var(--area-data); }
         &--cloud { color: var(--area-cloud); }
+        &--other { color: var(--fog); }
     }
 }

@@ -1,4 +1,3 @@
-import { useId, useState } from 'react';
 import { experienceData } from '../../data/experience';
 import { skillArea, skillAreas } from '../../data/skill-areas';
 import type { SkillArea } from '../../data/skill-areas';
@@ -13,58 +12,49 @@ function period(job: Experience) {
     return `${short(job.startDate)} to ${short(job.endDate)}`;
 }
 
-// The job's stack grouped by area, in the order the areas are declared.
-function Stack({ items }: { items: string[] }) {
-    const areas = Object.keys(skillAreas) as SkillArea[];
+// Each item already reads as something I did, so the lead-in is dropped.
+const tidy = (item: string) => {
+    const rest = item.replace(/^Responsible for\s+/i, '');
+    return rest.charAt(0).toUpperCase() + rest.slice(1);
+};
+
+// What the job used, one row per area in declared order, then the non-technical skills.
+// Rows only appear when they have something.
+function Stack({ tech, skills }: { tech: string[]; skills: string[] }) {
+    const rows: { key: string; label: string; items: string[] }[] = (Object.keys(skillAreas) as SkillArea[]).map((area) => ({
+        key: area,
+        label: skillAreas[area],
+        items: tech.filter((t) => skillArea(t) === area),
+    }));
+    rows.push({ key: 'other', label: 'Other skills', items: skills });
     return (
         <dl className='stack'>
-            {areas.map((area) => {
-                const inArea = items.filter((tech) => skillArea(tech) === area);
-                if (inArea.length === 0) return null;
-                return (
-                    <div key={area}>
-                        <dt className={`stack__area stack__area--${area}`}>{skillAreas[area]}</dt>
-                        <dd>{inArea.join(', ')}</dd>
-                    </div>
-                );
-            })}
+            {rows.filter((row) => row.items.length > 0).map((row) => (
+                <div key={row.key}>
+                    <dt className={`stack__label stack__label--${row.key}`}>{row.label}</dt>
+                    <dd>{row.items.join(', ')}</dd>
+                </div>
+            ))}
         </dl>
     );
 }
 
 function Job({ job }: { job: Experience }) {
-    const [open, setOpen] = useState(false);
-    const listId = useId();
-    const tech = job.technologies ?? [];
-    const skills = job.skills ?? [];
+    const city = job.location.split(',')[0];
     return (
         <article className='job'>
             <div className='job__when'>{period(job)}</div>
             <div>
-                <h3>
+                <h3 className='job__title'>
                     {job.position}
-                    <small>{job.company}</small>
                     {job.current && <span className='job__now'>Now</span>}
                 </h3>
-                <p>{job.description}</p>
-                <div className='job__skills'>
-                    {tech.length > 0 && <div><h4>Technical</h4><Stack items={tech} /></div>}
-                    {skills.length > 0 && <div><h4>Other skills</h4><p className='job__other'>{skills.join(', ')}</p></div>}
-                </div>
-                <button
-                    type='button'
-                    className='job__toggle'
-                    aria-expanded={open}
-                    aria-controls={listId}
-                    onClick={() => setOpen((o) => !o)}
-                >
-                    What I did <span aria-hidden='true'>{open ? '−' : '+'}</span>
-                </button>
-                {open && (
-                    <ul id={listId} className='job__did'>
-                        {job.responsibilities.map((r) => <li key={r}>{r}</li>)}
-                    </ul>
-                )}
+                <p className='job__where'>{job.company}, {city}</p>
+                <p className='job__summary'>{job.description}</p>
+                <ul className='job__did'>
+                    {job.responsibilities.map((r) => <li key={r}>{tidy(r)}</li>)}
+                </ul>
+                <Stack tech={job.technologies ?? []} skills={job.skills ?? []} />
             </div>
         </article>
     );
