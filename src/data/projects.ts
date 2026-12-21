@@ -3,7 +3,7 @@ import type { Project } from "../types/project";
 import { LiaBrushSolid } from "react-icons/lia";
 import { GiSteampunkGoggles } from "react-icons/gi";
 
-export const projectsData: Project[] = [
+export const projects: Project[] = [
     {
         id: "gitdash",
         name: "gitdash",

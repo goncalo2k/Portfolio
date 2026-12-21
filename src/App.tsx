@@ -2,15 +2,17 @@ import './App.scss'
 
 import ExperienceContainer from './components/experience-container/experience-container'
 import Footer from './components/footer/footer'
+/* import ProjectsCard from './components/projects-card/projects-card' */
+import ProjectsContainer from './components/projects-container/projects-container'
 import SocialsCard from './components/socials-card/socials-card'
 import SpotifyCard from './components/spotify-card/spotify-card'
 import Welcome from './components/welcome/welcome'
 import { experienceData } from './data/experience'
-import useSpotifyWebhookSubscription from './hooks/useSpotifyWebhookSubscription'
-
+/* import useSpotifyWebhookSubscription from './hooks/useSpotifyWebhookSubscription'
+ */
 
 function App() {
-  useSpotifyWebhookSubscription();
+  /* useSpotifyWebhookSubscription(); */
   return (
     <>
       <main>
@@ -24,6 +26,9 @@ function App() {
               <SpotifyCard />
               <SocialsCard />
             </div>
+          </div>
+          <div className='content-container-row'>
+            <ProjectsContainer />
           </div>
         </div>
       </main>

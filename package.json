@@ -8,13 +8,17 @@
 		"build": "tsc -b && vite build",
 		"lint": "eslint .",
 		"preview": "pnpm run build && vite preview",
-		"deploy": "pnpm run build && wrangler deploy",
+		"deploy:staging": "pnpm run build && wrangler deploy --env=staging",
+		"deploy:prod": "pnpm run build && wrangler deploy",
+		"tail:staging": "wrangler tail --env staging",
+		"tail:prod": "wrangler tail",
 		"cf-typegen": "wrangler types"
 	},
 	"dependencies": {
 		"@react-three/drei": "^10.7.7",
 		"@react-three/fiber": "^9.5.0",
 		"@types/three": "^0.183.1",
+		"husky": "^9.1.7",
 		"motion": "^12.34.5",
 		"react": "^19.2.4",
 		"react-dom": "^19.2.4",

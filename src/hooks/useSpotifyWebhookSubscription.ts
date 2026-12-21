@@ -2,11 +2,12 @@ import { useEffect } from 'react';
 
 const normalizeUrl = (url?: string) => url?.trim().replace(/\/$/, '') || '';
 
+const env = import.meta.env;
 export const useSpotifyWebhookSubscription = () => {
-    const providerUrl = normalizeUrl(import.meta.env.VITE_SPOTIFY_PROVIDER_URL as string | undefined);
-    const webhookUrl = ((import.meta.env.VITE_SPOTIFY_PROVIDER_URL as string | undefined)?.trim() || '') + '/spotify';
-    const adminToken = (import.meta.env.VITE_SPOTIFY_ADMIN_TOKEN as string | undefined)?.trim() || '';
-    const signingSecret = (import.meta.env.VITE_SPOTIFY_SIGNING_SECRET as string | undefined)?.trim();
+    const providerUrl = normalizeUrl(env.VITE_SPOTIFY_PROVIDER_URL as string | undefined);
+    const webhookUrl = ((env.VITE_SPOTIFY_PROVIDER_URL as string | undefined)?.trim() || '') + '/spotify';
+    const adminToken = (env.VITE_SPOTIFY_ADMIN_TOKEN as string | undefined)?.trim() || '';
+    const signingSecret = (env.VITE_SPOTIFY_SIGNING_SECRET as string | undefined)?.trim();
 
     useEffect(() => {
         if (!providerUrl || !webhookUrl || !adminToken) {

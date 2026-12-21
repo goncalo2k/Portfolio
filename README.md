@@ -74,3 +74,5 @@ Update the data files under `src/data/` to refresh resume content. The landing a
 In this project, several assets were used. Here are the credits of such assets!
 
 1. "Gaming Setup (low-poly)" (https://skfb.ly/oPvBW) by LagzDesign is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+
+2. "Canon AT-1 Retro Camera" (https://skfb.ly/6ZwNB) by AleixoAlonso is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
