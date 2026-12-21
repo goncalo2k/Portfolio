@@ -23,13 +23,14 @@ Expandable.Body = function ExpandableBody({ children }: any) {
 
 export default function Expandable({ experience, className }: ExperienceCardProps) {
     const [isExpanded, setIsExpanded] = useState(false);
+    const [logoFailed, setLogoFailed] = useState(false);
 
     return (
         <Card className={'expandable-container' + (isExpanded ? ' expanded' : '') + ' ' + className} onClick={() => setIsExpanded(!isExpanded)} >
             <Expandable.Header>
                 <div className='expandable-header-row'>
-                    <div className='logo-container'>{experience.companyLogoUrl
-                        ? <img className='logo' src={experience.companyLogoUrl} alt={experience.company + '\'s logo'} />
+                    <div className='logo-container'>{experience.companyLogoUrl && !logoFailed
+                        ? <img className='logo' src={experience.companyLogoUrl} alt={experience.company + '\'s logo'} onError={() => setLogoFailed(true)} />
                         : <span className='logo logo-monogram' aria-hidden='true'>{experience.company.charAt(0)}</span>}</div>
                     <div className='expandable-content'>
                         <div className='expandable-header-column'>

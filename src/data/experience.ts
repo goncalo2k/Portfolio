@@ -4,6 +4,7 @@ export const experienceData: Experience[] = [
     {
         id: 'exp-0',
         company: 'McKinsey & Company',
+        companyLogoUrl: '/mckinsey.png',
         position: 'Software Engineer II',
         startDate: 'December 2026',
         endDate: 'Moment',
