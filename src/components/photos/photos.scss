@@ -15,10 +15,24 @@
         display: block;
         border-radius: 14px;
         overflow: hidden;
+        position: relative;
         aspect-ratio: 3 / 2;
         background: var(--line);
 
-        &:first-child { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+        // The big frame takes its height from the two rows of 3:2 frames beside it,
+        // not from its image. On two columns nothing sits beside it, so it stays 3:2.
+        &:first-child {
+            grid-column: span 2;
+            grid-row: span 2;
+            aspect-ratio: auto;
+
+            img { position: absolute; inset: 0; }
+
+            @media (max-width: 860px) {
+                grid-row: auto;
+                aspect-ratio: 3 / 2;
+            }
+        }
         &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 3px; }
 
         img {
