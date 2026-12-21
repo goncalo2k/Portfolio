@@ -17,6 +17,8 @@
     h3 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
     p { margin: 0; flex: 1; }
 
+    & &__stack { flex: 0; color: var(--fog); font-size: 15px; }
+
     &__links {
         display: flex;
         gap: 20px;
@@ -29,7 +31,7 @@
         background: var(--orange);
         color: var(--ink);
 
-        .tag { background: rgba(30, 24, 20, 0.1); border-color: rgba(30, 24, 20, 0.25); }
+        .project__stack { color: rgba(30, 24, 20, 0.7); }
         a { text-decoration-color: var(--ink); }
         a:hover { color: var(--ink); text-decoration-thickness: 3px; }
     }

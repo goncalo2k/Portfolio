@@ -1,5 +1,4 @@
 import { projects } from '../../data/projects';
-import { TechTags } from '../skill-tags/skill-tags';
 import './projects.scss';
 
 export default function Projects() {
@@ -15,7 +14,7 @@ export default function Projects() {
                         <article key={project.id} className='project'>
                             <h3>{project.name}</h3>
                             <p>{project.description}</p>
-                            {project.technologies && <TechTags items={project.technologies} />}
+                            {project.technologies && <p className='project__stack'>{project.technologies.join(', ')}</p>}
                             <div className='project__links'>
                                 {project.url && <a href={project.url} target='_blank' rel='noreferrer'>Visit</a>}
                                 {project.codeUrl && <a href={project.codeUrl} target='_blank' rel='noreferrer'>Source code</a>}
