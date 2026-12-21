@@ -23,18 +23,28 @@ export type Photo = {
 async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 	const cache = caches.default;
 	const cacheKey = new Request(new URL(PHOTOS_PATH, request.url).toString());
-	const cached = await cache.match(cacheKey);
+	const cached = await cache.match(cacheKey).catch(() => undefined);
 	if (cached) return cached;
 
-	const base = env.IMAGE_GALLERY_URL.replace(/\/$/, "");
-	const upstream = await fetch(`${base}/images?limit=${PHOTOS_LIMIT}&offset=0`, {
-		headers: { accept: "application/json" },
-	});
-	if (!upstream.ok) {
+	const unavailable = (reason: string) => {
+		console.warn(`[photos] gallery unavailable: ${reason}`);
 		return Response.json({ photos: [] satisfies Photo[], error: "gallery unavailable" }, { status: 502 });
-	}
+	};
 
-	const body = (await upstream.json()) as GalleryList;
+	const base = (env.IMAGE_GALLERY_URL ?? "").replace(/\/$/, "");
+	if (!base) return unavailable("IMAGE_GALLERY_URL is not set");
+
+	let body: GalleryList;
+	try {
+		const upstream = await fetch(`${base}/images?limit=${PHOTOS_LIMIT}&offset=0`, {
+			headers: { accept: "application/json" },
+		});
+		if (!upstream.ok) return unavailable(`upstream status ${upstream.status}`);
+		body = (await upstream.json()) as GalleryList;
+	} catch (error) {
+		// DNS failures, timeouts and bad JSON land here instead of surfacing as a 500.
+		return unavailable(error instanceof Error ? error.message : String(error));
+	}
 	const photos: Photo[] = (body.data ?? [])
 		.filter((img) => img.id && (img.contentType ?? "image/").startsWith("image/"))
 		.map((img) => ({
@@ -48,7 +58,7 @@ async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Pr
 		{ photos },
 		{ headers: { "cache-control": "public, max-age=300, stale-while-revalidate=3600" } },
 	);
-	ctx.waitUntil(cache.put(cacheKey, response.clone()));
+	ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => undefined));
 	return response;
 }
 

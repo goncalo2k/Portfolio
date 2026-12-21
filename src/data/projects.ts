@@ -7,7 +7,7 @@ export const projects: Project[] = [
     {
         id: "gitdash",
         name: "gitdash",
-        url: "https://gitdash.goncalo2k.pt",
+        url: "https://gitdash.goncalo2k.com",
         codeUrl: "https://github.com/goncalo2k/ads-iscte-frontend/",
         image: LuGithub,
         description:
@@ -17,7 +17,7 @@ export const projects: Project[] = [
     {
         id: "portofolio",
         name: "Portofolio",
-        url: "https://goncalo2k.pt",
+        url: "https://goncalo2k.com",
         codeUrl: "https://github.com/goncalo2k/Portfolio",
         image: GiSteampunkGoggles,
         description:

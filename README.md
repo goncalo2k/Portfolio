@@ -40,7 +40,7 @@ The project uses pnpm by default. If you prefer npm or yarn, delete the existing
 When the React app boots it automatically sends a subscription request to the provider Worker and logs the response in the browser console. Configure the following environment variables locally (e.g. via `.env.local`) so Vite can inject them into the bundle:
 
 ```
-VITE_SPOTIFY_PROVIDER_URL=https://api.goncalo2k.pt
+VITE_SPOTIFY_PROVIDER_URL=https://api.goncalo2k.com
 VITE_SPOTIFY_WEBHOOK_URL=https://your-site.com/api/spotify
 VITE_SPOTIFY_ADMIN_TOKEN=replace-me
 # optional:

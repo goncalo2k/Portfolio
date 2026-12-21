@@ -14,30 +14,22 @@
 		"enabled": true
 	},
 	"vars": {
-		"IMAGE_GALLERY_URL": "https://image-gallery.goncalo2k.pt"
+		"IMAGE_GALLERY_URL": "https://image-gallery.goncalo2k.com"
 	},
 	"routes": [
 		{
 			"pattern": "goncalo2k.com",
-			"custom_domain": true
-		},
-		{
-			"pattern": "goncalo2k.pt",
 			"custom_domain": true
 		}
 	],
 	"env": {
 		"staging": {
 			"vars": {
-				"IMAGE_GALLERY_URL": "https://image-gallery.goncalo2k.pt"
+				"IMAGE_GALLERY_URL": "https://image-gallery.goncalo2k.com"
 			},
 			"routes": [
 				{
 					"pattern": "staging.goncalo2k.com",
-					"custom_domain": true
-				},
-				{
-					"pattern": "staging.goncalo2k.pt",
 					"custom_domain": true
 				}
 			]

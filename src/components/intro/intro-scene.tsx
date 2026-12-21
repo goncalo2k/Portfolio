@@ -15,8 +15,8 @@ const TURN_START = FLASH_START + 0.15;
 const TURN = 0.95;
 const ZOOM_START = TURN_START + TURN;
 const ZOOM = 1.05;
-const FADE_START = ZOOM_START + ZOOM * 0.55;
-const FADE = 0.6;
+const FADE_START = ZOOM_START + ZOOM * 0.8;
+const FADE = 0.5;
 export const INTRO_DURATION = FADE_START + FADE;
 
 // A slow first frame (shader compile, model upload) must not eat the timeline.
@@ -60,6 +60,21 @@ function CameraIntro({ overlayRef, onDone }: SceneProps) {
         const scale = dims.x > 0 ? 1.4 / dims.x : 1;
         const holder = new THREE.Group();
         clone.position.sub(center);
+        // The Sketchfab export marks its only material as alpha BLEND, which turns off depth
+        // writes and makes the body look see-through. The camera is solid: render it opaque.
+        clone.traverse((obj) => {
+            if (!(obj instanceof THREE.Mesh)) return;
+            const makeOpaque = (m: THREE.Material) => {
+                const mat = m.clone();
+                mat.transparent = false;
+                mat.opacity = 1;
+                mat.depthWrite = true;
+                mat.alphaTest = 0.5;
+                mat.side = THREE.FrontSide;
+                return mat;
+            };
+            obj.material = Array.isArray(obj.material) ? obj.material.map(makeOpaque) : makeOpaque(obj.material);
+        });
         holder.add(clone);
         holder.scale.setScalar(scale);
         return holder;
