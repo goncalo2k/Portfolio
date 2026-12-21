@@ -13,6 +13,9 @@
 	"observability": {
 		"enabled": true
 	},
+	"vars": {
+		"IMAGE_GALLERY_URL": "https://image-gallery.goncalo2k.pt"
+	},
 	"routes": [
 		{
 			"pattern": "goncalo2k.com",
@@ -25,6 +28,9 @@
 	],
 	"env": {
 		"staging": {
+			"vars": {
+				"IMAGE_GALLERY_URL": "https://image-gallery.goncalo2k.pt"
+			},
 			"routes": [
 				{
 					"pattern": "staging.goncalo2k.com",

@@ -3,6 +3,7 @@ import './App.scss'
 import ExperienceContainer from './components/experience-container/experience-container'
 import Footer from './components/footer/footer'
 import Intro from './components/intro/intro'
+import PhotoGallery from './components/photo-gallery/photo-gallery'
 /* import ProjectsCard from './components/projects-card/projects-card' */
 import ProjectsContainer from './components/projects-container/projects-container'
 import SocialsCard from './components/socials-card/socials-card'
@@ -31,6 +32,9 @@ function App() {
           </div>
           <div className='content-container-row'>
             <ProjectsContainer />
+          </div>
+          <div className='content-container-row'>
+            <PhotoGallery />
           </div>
         </div>
       </main>

@@ -6,6 +6,7 @@ declare namespace Cloudflare {
 		mainModule: typeof import("./worker/index");
 	}
 	interface Env {
+		IMAGE_GALLERY_URL: string;
 	}
 }
 interface Env extends Cloudflare.Env {}
