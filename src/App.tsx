@@ -2,6 +2,7 @@ import './App.scss'
 
 import ExperienceContainer from './components/experience-container/experience-container'
 import Footer from './components/footer/footer'
+import Intro from './components/intro/intro'
 /* import ProjectsCard from './components/projects-card/projects-card' */
 import ProjectsContainer from './components/projects-container/projects-container'
 import SocialsCard from './components/socials-card/socials-card'
@@ -15,6 +16,7 @@ function App() {
   /* useSpotifyWebhookSubscription(); */
   return (
     <>
+      <Intro />
       <main>
         <div className='content-container'>
           <Welcome />

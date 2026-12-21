@@ -1,0 +1,28 @@
+.intro {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: radial-gradient(circle at 50% 45%, #1a1424 0%, #07070a 70%);
+    cursor: pointer;
+
+    &--leaving {
+        opacity: 0 !important;
+        transition: opacity 400ms ease;
+    }
+
+    &__skip {
+        position: absolute;
+        right: 24px;
+        bottom: 24px;
+        padding: 6px 14px;
+        border: 1px solid #ffffff33;
+        border-radius: 999px;
+        background: #00000055;
+        color: #ffffffb3;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+
+        &:hover { color: #fff; border-color: #ffffff80; }
+    }
+}
