@@ -1,6 +1,6 @@
 import { experienceData } from '../../data/experience';
 import type { Experience } from '../../types/experience';
-import { AreaBar, AreaKey, PlainTags, TechTags } from '../skill-tags/skill-tags';
+import { PlainTags, TechTags } from '../skill-tags/skill-tags';
 import './work.scss';
 
 const short = (date: string) => date.replace(/^(\w{3})\w*/, '$1');
@@ -24,7 +24,6 @@ function Job({ job }: { job: Experience }) {
                     {job.current && <span className='job__now'>Now</span>}
                 </h3>
                 <p>{job.description}</p>
-                {tech.length > 0 && <AreaBar items={tech} />}
                 <div className='job__skills'>
                     {tech.length > 0 && <div><h4>Technical</h4><TechTags items={tech} /></div>}
                     {skills.length > 0 && <div><h4>Other skills</h4><PlainTags items={skills} /></div>}
@@ -44,7 +43,7 @@ export default function Work() {
             <div className='wrap'>
                 <div className='section-head'>
                     <h2>Work</h2>
-                    <p>The bar under each role shows how its stack splits by area: <AreaKey /></p>
+                    <p>Where I've worked, what I used and what I did.</p>
                 </div>
                 {experienceData.map((job) => <Job key={job.id} job={job} />)}
             </div>
