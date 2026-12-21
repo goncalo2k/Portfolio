@@ -28,7 +28,9 @@ export default function Expandable({ experience, className }: ExperienceCardProp
         <Card className={'expandable-container' + (isExpanded ? ' expanded' : '') + ' ' + className} onClick={() => setIsExpanded(!isExpanded)} >
             <Expandable.Header>
                 <div className='expandable-header-row'>
-                    <div className='logo-container'><img className='logo' src={experience.companyLogoUrl} alt={experience.company + '\'s logo'} /></div>
+                    <div className='logo-container'>{experience.companyLogoUrl
+                        ? <img className='logo' src={experience.companyLogoUrl} alt={experience.company + '\'s logo'} />
+                        : <span className='logo logo-monogram' aria-hidden='true'>{experience.company.charAt(0)}</span>}</div>
                     <div className='expandable-content'>
                         <div className='expandable-header-column'>
                             <div className='expandable-header-row expandable-title-row'>
@@ -36,7 +38,7 @@ export default function Expandable({ experience, className }: ExperienceCardProp
                                 <div className={'expandable-icon' + (isExpanded ? ' expanded' : '')}><FaChevronDown /></div>
                             </div>
                             <div className='expandable-header-column'>
-                                <span className='text secondary experience-info-text'>{experience.company} · {experience.startDate} - {experience.startDate}</span>
+                                <span className='text secondary experience-info-text'>{experience.company} · {experience.startDate} - {experience.endDate}</span>
                             </div>
                         </div>
                         <Expandable.Body>
