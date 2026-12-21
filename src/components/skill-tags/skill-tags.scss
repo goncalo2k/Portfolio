@@ -1,0 +1,60 @@
+.tag--frontend { --c: var(--area-frontend); }
+.tag--backend { --c: var(--area-backend); }
+.tag--data { --c: var(--area-data); }
+.tag--cloud { --c: var(--area-cloud); }
+.tag--plain { --c: var(--fog); }
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.tag {
+    font-size: 14px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+}
+
+.tag--plain {
+    background: transparent;
+}
+
+.area-bar {
+    display: flex;
+    gap: 3px;
+    height: 6px;
+    max-width: 520px;
+    margin: 16px 0 14px;
+
+    &__part {
+        border-radius: 999px;
+        background: var(--c);
+    }
+}
+
+.area-key {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+
+    &__item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+
+        &::before {
+            content: "";
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--c);
+        }
+    }
+}

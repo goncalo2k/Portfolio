@@ -15,7 +15,8 @@ export const experienceData: Experience[] = [
             'Responsible for leading the MineSpans platform, from data entry to processing, modeling, reporting and the client delivery system, end to end.',
             'Responsible for enabling all relevant parts of the system with MCP connectors, to empower company-wide tools with the knowledge generated from the data model.'
         ],
-        technologies: ['MCP']
+        technologies: ['MCP'],
+        skills: ['Platform ownership', 'Team lead', 'Client work']
     },
     {
         id: 'exp-1',
@@ -36,7 +37,8 @@ export const experienceData: Experience[] = [
             'Responsible for refactoring legacy architectures into re-usable, updated software pieces.',
             'Certified as an AWS Cloud Practitioner.'
         ],
-        technologies: ['Angular', 'React', 'Typescript', 'Javascript', 'Java Spring Boot', 'Node.js', 'NestJS', 'Kafka', 'MongoDB', 'PostgreSQL', 'AWS DynamoDB', 'Jest', 'Playwright']
+        technologies: ['Angular', 'React', 'Typescript', 'Javascript', 'Java Spring Boot', 'Node.js', 'NestJS', 'Kafka', 'MongoDB', 'PostgreSQL', 'AWS DynamoDB', 'Jest', 'Playwright'],
+        skills: ['Team management', 'Mentoring', 'Client work', 'Requirements gathering', 'Backlog management']
     },
     {
         id: 'exp-2',

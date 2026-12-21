@@ -10,4 +10,6 @@ export interface Experience {
     description: string;
     responsibilities: string[];
     technologies?: string[];
+    /** Non-technical skills, shown apart from the technical stack. */
+    skills?: string[];
 }

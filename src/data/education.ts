@@ -8,7 +8,8 @@ export const educationData: Education[] = [
         field: 'Informatics and Management',
         startDate: '2024',
         endDate: '2026',
-        location: 'Lisbon, Portugal'
+        location: 'Lisbon, Portugal',
+        status: 'In progress, currently paused'
     },
     {
         id: 'edu-2',
