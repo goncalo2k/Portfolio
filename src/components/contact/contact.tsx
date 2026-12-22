@@ -13,6 +13,7 @@ export default function Contact() {
                 {email && <a className='contact__mail' href={`mailto:${email}`}>{email}</a>}
                 <ul className='contact__links'>
                     <li><a href='https://github.com/goncalo2k' target='_blank' rel='noreferrer'>GitHub</a></li>
+                    <li><a href='https://www.linkedin.com/in/goncalogmiranda/' target='_blank' rel='noreferrer'>LinkedIn</a></li>
                     <li><a href='https://www.npmjs.com/package/@goncalo2k/g2k-styles' target='_blank' rel='noreferrer'>npm</a></li>
                 </ul>
                 <div className='contact__fine'>
