@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { fetchNowPlaying, providerUrl } from "./now-playing";
+import { fetchService, type ServiceEnv } from "./services";
 
 export const LIVE_PATH = "/api/spotify/live";
 export const WEBHOOK_PATH = "/api/spotify/webhook";
@@ -10,7 +11,7 @@ const SIGNATURE_HEADER = "x-webhook-signature";
 const SIGNATURE_PREFIX = "sha256=";
 
 // Set with `wrangler secret put`, so it is missing from the generated Env.
-export type LiveEnv = Env & { SPOTIFY_WEBHOOK_SECRET?: string };
+export type LiveEnv = ServiceEnv & { SPOTIFY_WEBHOOK_SECRET?: string };
 
 const encoder = new TextEncoder();
 const importKey = (secret: string, usage: "sign" | "verify") =>
@@ -89,7 +90,7 @@ export class NowPlayingHub extends DurableObject<LiveEnv> {
 		if (!secret) return false;
 		const body = JSON.stringify({ requestedAt: Date.now(), webhookUrl: `${this.env.SITE_URL}${WEBHOOK_PATH}` });
 		try {
-			const response = await fetch(`${providerUrl(this.env)}/spotify/watch`, {
+			const response = await fetchService(this.env, `${providerUrl(this.env)}/spotify/watch`, {
 				method: "POST",
 				headers: { "content-type": "application/json", [SIGNATURE_HEADER]: await sign(secret, body) },
 				body,

@@ -1,2 +1,5 @@
 # Local dev uses the staging gallery. Never put the live gallery's key here.
 GALLERY_WRITE_KEY=
+# The service token that lets local dev call the staging gallery and Spotify provider.
+ACCESS_CLIENT_ID=
+ACCESS_CLIENT_SECRET=
