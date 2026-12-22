@@ -55,7 +55,7 @@ export const story: StoryMoment[] = [
         text: 'College, and the board of one of the student clubs I worked in.',
         stack: 'Dinner and friends',
         captions: {
-            'ba375c38-02fb-4f98-a83a-0cdccd12c2c7': 'A night out, all dressed up.',
+            'ba375c38-02fb-4f98-a83a-0cdccd12c2c7': 'At our graduation ball.',
             '44d6445e-ed31-473e-9ec8-5b3ea2d76c54': 'The board of one of the student clubs I worked in during college.',
         },
     },
