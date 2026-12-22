@@ -3,9 +3,24 @@ import type { KeyboardEvent } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import type { Photo } from '../../hooks/usePhotos';
 import type { StoryMoment } from '../../data/story';
+import { useDragScroll } from './use-drag-scroll';
 import './story.scss';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// The moment whose left edge is closest to the track's scroll position.
+function nearestMoment(list: HTMLElement) {
+    const children = Array.from(list.children) as HTMLElement[];
+    // At the end of the track the last moments can't reach the left edge, so count the end as the last one.
+    const atEnd = list.scrollLeft + list.clientWidth >= list.scrollWidth - 2;
+    if (atEnd && list.scrollLeft > 0) return children.length - 1;
+    const left = list.scrollLeft + (children[0]?.offsetLeft ?? 0);
+    let best = 0;
+    children.forEach((child, i) => {
+        if (Math.abs(child.offsetLeft - left) < Math.abs(children[best].offsetLeft - left)) best = i;
+    });
+    return best;
+}
 
 export default function Story({ moments, photos, onOpen }: {
     moments: StoryMoment[];
@@ -16,22 +31,11 @@ export default function Story({ moments, photos, onOpen }: {
     const scroller = useRef<HTMLOListElement>(null);
     const [current, setCurrent] = useState(0);
 
-    // The current moment is the one whose left edge is closest to the track's scroll position,
-    // so the counter and buttons follow manual scrolling too.
+    // The counter and buttons follow every kind of scrolling: swipes, drags, keys and buttons.
     useEffect(() => {
         const list = scroller.current;
         if (!list) return;
-        const update = () => {
-            const children = Array.from(list.children) as HTMLElement[];
-            const left = list.scrollLeft + children[0]?.offsetLeft;
-            let best = 0;
-            children.forEach((child, i) => {
-                if (Math.abs(child.offsetLeft - left) < Math.abs(children[best].offsetLeft - left)) best = i;
-            });
-            // At the end of the track the last moments can't reach the left edge, so count the end as the last one.
-            const atEnd = list.scrollLeft + list.clientWidth >= list.scrollWidth - 2;
-            setCurrent(atEnd && list.scrollLeft > 0 ? children.length - 1 : best);
-        };
+        const update = () => setCurrent(nearestMoment(list));
         update();
         list.addEventListener('scroll', update, { passive: true });
         return () => list.removeEventListener('scroll', update);
@@ -45,6 +49,11 @@ export default function Story({ moments, photos, onOpen }: {
         if (!list || !target) return;
         list.scrollTo({ left: target.offsetLeft - children[0].offsetLeft, behavior: reducedMotion() ? 'auto' : 'smooth' });
     }, []);
+
+    const settle = useCallback(() => {
+        if (scroller.current) go(nearestMoment(scroller.current));
+    }, [go]);
+    useDragScroll(scroller, settle);
 
     const onKey = (e: KeyboardEvent<HTMLOListElement>) => {
         if (e.key === 'ArrowRight' && current < moments.length - 1) { e.preventDefault(); go(current + 1); }

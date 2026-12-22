@@ -1,5 +1,5 @@
-// Desktop: one moment per snap point in a horizontal track.
-// 860px and below: the moments stack and the buttons go away.
+// One moment per snap point in a horizontal track, which swipes on touch and drags with a mouse.
+// On phones the track runs to the screen edges so the next moment peeks in, and the buttons go away.
 .story {
     &__track {
         display: flex;
@@ -9,6 +9,10 @@
         list-style: none;
         overflow-x: auto;
         scroll-snap-type: x mandatory;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        // Sideways swipes move the track, vertical ones still scroll the page.
+        touch-action: pan-x pan-y pinch-zoom;
         scrollbar-width: thin;
         border-radius: 14px;
 
@@ -55,17 +59,32 @@
 
     @media (max-width: 860px) {
         &__track {
-            flex-direction: column;
-            gap: 40px;
-            overflow: visible;
-            scroll-snap-type: none;
+            gap: 14px;
+            margin-inline: calc(-1 * var(--gutter));
+            padding-inline: var(--gutter);
+            scroll-padding-inline: var(--gutter);
+            border-radius: 0;
+            scrollbar-width: none;
+
+            &:focus-visible { outline-offset: -3px; }
         }
 
-        &__moment { flex: none; }
-        &__nav { display: none; }
+        &__moment { flex-basis: 85vw; }
+        &__nav { margin-top: 12px; }
+        &__nav .round-button { display: none; }
     }
 
     @media (prefers-reduced-motion: no-preference) {
         &__track { scroll-behavior: smooth; }
+    }
+
+    // Set by useDragScroll while a mouse drags the track, and until it comes to rest.
+    &__track.is-dragging, &__track.is-settling { scroll-snap-type: none; }
+    &__track.is-dragging {
+        scroll-behavior: auto;
+        user-select: none;
+        cursor: grabbing;
+
+        .story__photo { cursor: grabbing; }
     }
 }
