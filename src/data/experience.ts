@@ -15,7 +15,7 @@ export const experienceData: Experience[] = [
         responsibilities: [
             'Responsible for leading the MineSpans platform, from data entry to processing, modeling, reporting and the client delivery system, end to end.',
             'Responsible for enabling all relevant parts of the system with MCP connectors, to empower company-wide tools with the knowledge generated from the data model.',
-            'Responsible for helping plan the migration from Azure to Cloudflare.'
+            'Helped plan the migration from Azure to Cloudflare.'
         ],
         technologies: ['.NET', 'React', 'Vue', 'Python', 'MCP', 'Azure', 'Cloudflare'],
         skills: ['Platform ownership', 'Team lead', 'Client work']
