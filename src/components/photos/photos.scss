@@ -3,14 +3,14 @@
 
     // Holds the story's place while the photos load.
     &__loading {
-        width: max(300px, 70%);
-        max-width: 100%;
+        width: max(52%, min(70%, 78vh));
+        margin-top: 23px;
         aspect-ratio: 3 / 2;
         border-radius: 14px;
         background: var(--line);
     }
 
-    &__all { margin-top: 12px; }
+    &__all { margin-top: 4px; }
 }
 
 .frame-label { font-size: 13px; color: #B3A79E; }

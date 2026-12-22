@@ -3,17 +3,21 @@ import type { KeyboardEvent } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import type { Photo } from '../../hooks/usePhotos';
 import type { StoryMoment } from '../../data/story';
+import { formatDetails } from '../../utils/photo-details';
+import { inStackOrder } from '../../utils/stack-order';
 import StoryPile from './story-pile';
 import { useDragScroll } from './use-drag-scroll';
 import './story.scss';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// The moment's cover, followed by the rest of its stack. A missing cover falls back to the stack's newest photo.
+// The moment's stack, in the order set in the backoffice. Until a stack has one, the moment's own photo goes first.
 function momentPhotos(moment: StoryMoment, photos: Photo[]): Photo[] {
     const cover = photos.filter((p) => p.id === moment.photoId);
     if (!moment.stack) return cover;
-    return [...cover, ...photos.filter((p) => p.stack === moment.stack && p.id !== moment.photoId)];
+    const stack = photos.filter((p) => p.stack === moment.stack);
+    if (stack.some((p) => p.stackPosition !== undefined)) return inStackOrder(stack);
+    return [...cover, ...stack.filter((p) => p.id !== moment.photoId)];
 }
 
 // The moment whose left edge is closest to the track's scroll position.
@@ -30,6 +34,44 @@ function nearestMoment(list: HTMLElement) {
     return best;
 }
 
+function Moment({ moment, photos, onOpen }: {
+    moment: StoryMoment;
+    photos: Photo[];
+    onOpen: (photos: Photo[], index: number) => void;
+}) {
+    const [front, setFront] = useState(0);
+    const own = momentPhotos(moment, photos);
+    const textFor = (photo?: Photo) => (photo && moment.captions?.[photo.id]) ?? moment.text;
+    const shown = textFor(own[front]);
+    // Every text the stack can show takes up its space, so flipping never moves the page.
+    const texts = Array.from(new Set([shown, ...own.map(textFor)]));
+    // The same goes for the dates and places. A photo without either shows none of them.
+    const details = own[front] ? formatDetails(own[front]) : '';
+    const allDetails = Array.from(new Set(own.map(formatDetails).filter(Boolean)));
+
+    return (
+        <li className='story__moment'>
+            {/* A stack opens on its own photos, a single photo opens among all of them. */}
+            {own.length > 0 ? (
+                <StoryPile photos={own} onFront={setFront}
+                    onOpen={(at) => (own.length > 1 ? onOpen(own, at) : onOpen(photos, photos.indexOf(own[0])))} />
+            ) : (
+                <div className='story__pile' aria-hidden='true' />
+            )}
+            {moment.when && <p className='story__when'>{moment.when}</p>}
+            <h3 className='story__title'>{moment.title}</h3>
+            <div className='story__texts'>
+                {texts.map((text) => <p key={text} className='story__text' data-shown={text === shown}>{text}</p>)}
+            </div>
+            {allDetails.length > 0 && (
+                <div className='story__texts'>
+                    {allDetails.map((text) => <p key={text} className='story__details' data-shown={text === details}>{text}</p>)}
+                </div>
+            )}
+        </li>
+    );
+}
+
 export default function Story({ moments, photos, onOpen }: {
     moments: StoryMoment[];
     photos: Photo[];
@@ -39,7 +81,7 @@ export default function Story({ moments, photos, onOpen }: {
     const scroller = useRef<HTMLOListElement>(null);
     const [current, setCurrent] = useState(0);
 
-    // The counter and buttons follow every kind of scrolling: swipes, drags, keys and buttons.
+    // The timeline and arrows follow every kind of scrolling: swipes, drags, keys and buttons.
     useEffect(() => {
         const list = scroller.current;
         if (!list) return;
@@ -74,49 +116,25 @@ export default function Story({ moments, photos, onOpen }: {
 
     return (
         <div className='story'>
-            <ol ref={scroller} className='story__track' tabIndex={0} aria-label='Photo story' onKeyDown={onKey}>
-                {moments.map((moment, i) => {
-                    const [photo, ...behind] = momentPhotos(moment, photos);
-                    // A stack opens on its own photos, a single photo opens among all of them.
-                    const open = () => (behind.length > 0 ? onOpen([photo, ...behind], 0) : onOpen(photos, photos.indexOf(photo)));
-                    return (
-                        <li key={moment.id} className='story__moment' data-index={i}>
-                            {photo && behind.length > 0 ? (
-                                <StoryPile photos={[photo, ...behind]} onOpen={(at) => onOpen([photo, ...behind], at)} />
-                            ) : photo ? (
-                                <button type='button' className='story__photo'
-                                    onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); open(); }}
-                                    aria-label={`Open photo: ${photo.alt}`}>
-                                    <img src={photo.src} alt={photo.alt} loading='lazy' decoding='async' />
-                                </button>
-                            ) : (
-                                <div className='story__photo story__photo--missing' aria-hidden='true' />
-                            )}
-                            {moment.when && <p className='story__when'>{moment.when}</p>}
-                            <h3 className='story__title'>{moment.title}</h3>
-                            <p className='story__text'>{moment.text}</p>
-                            {photo && behind.length > 0 && (
-                                <button type='button' className='text-link story__more' onClick={open}>
-                                    See {behind.length} more {behind.length === 1 ? 'photo' : 'photos'}
-                                </button>
-                            )}
-                        </li>
-                    );
-                })}
-            </ol>
             {moments.length > 1 && (
                 <div className='story__nav'>
                     <button type='button' className='story__arrow story__arrow--prev' aria-label='Previous moment'
                         disabled={current === 0} onClick={() => go(current - 1)}>
                         <FiChevronLeft />
                     </button>
-                    <span className='story__count' aria-live='polite'>{current + 1} of {moments.length}</span>
+                    <div className='story__timeline' aria-hidden='true'>
+                        <div style={{ transform: `scaleX(${(current + 1) / moments.length})` }} />
+                    </div>
+                    <span className='story__position' aria-live='polite'>Moment {current + 1} of {moments.length}</span>
                     <button type='button' className='story__arrow story__arrow--next' aria-label='Next moment'
                         disabled={current === moments.length - 1} onClick={() => go(current + 1)}>
                         <FiChevronRight />
                     </button>
                 </div>
             )}
+            <ol ref={scroller} className='story__track' tabIndex={0} aria-label='Photo story' onKeyDown={onKey}>
+                {moments.map((moment) => <Moment key={moment.id} moment={moment} photos={photos} onOpen={onOpen} />)}
+            </ol>
         </div>
     );
 }

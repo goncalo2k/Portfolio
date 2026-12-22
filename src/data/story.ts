@@ -17,44 +17,53 @@ export type StoryMoment = {
     title: string;
     text: string;
     when?: string;
-    /** A stack from the backoffice. Its photos sit behind this one and open with it. */
+    /**
+     * A stack from the backoffice, shown in the order set there. Its first photo is the cover:
+     * `photoId` only leads a stack that has not been put in order yet.
+     */
     stack?: string;
+    /** Text for single photos in the stack, by photo id, shown instead of `text` while that photo is in front. */
+    captions?: Record<string, string>;
 };
 
-// Draft wording, to be replaced with Gonçalo's own.
+// Written from Gonçalo's own account of the story.
 export const story: StoryMoment[] = [
     {
         id: 'pilot',
         photoId: '7602c95b-f31a-4aa8-9bbf-d480719b1f90',
         title: 'Growing up',
-        text: 'Me as a kid, in a pilot’s uniform and by the Christmas tree.',
+        text: 'I was always a curious kid, and an ambitious one.',
         stack: 'Childhood',
     },
     {
         id: 'karting',
         photoId: '2520efde-7b04-4dec-9867-e23b2b402a94',
-        title: 'Karting',
-        text: 'Lined up in the karts, waiting for our turn on the track.',
+        title: 'Racing',
+        text: 'I was always into competitive sports, and motorsport was one of them.',
     },
     {
         id: 'gaming',
         photoId: 'cb9404cc-68df-4569-9e28-db95033af6c2',
         title: 'Gaming',
-        text: 'Two photos from a gaming event I was at.',
+        text: 'Esports got me into computers, and computers led me to computer science.',
         stack: 'Gaming',
     },
     {
         id: 'dinner',
         photoId: 'ba375c38-02fb-4f98-a83a-0cdccd12c2c7',
-        title: 'Friends',
-        text: 'Dressed up for dinner with my friends, and a group photo in the garden.',
+        title: 'College',
+        text: 'College, and the board of one of the student clubs I worked in.',
         stack: 'Dinner and friends',
+        captions: {
+            'ba375c38-02fb-4f98-a83a-0cdccd12c2c7': 'At our graduation ball.',
+            '44d6445e-ed31-473e-9ec8-5b3ea2d76c54': 'The board of one of the student clubs I worked in during college.',
+        },
     },
     {
         id: 'landscapes',
         photoId: '9f170f58-ea2f-42cc-8285-129cd6a55db0',
-        title: 'Landscapes and trips',
-        text: 'Places I’ve been, and views I stopped to photograph.',
+        title: 'Travel and photography',
+        text: 'Then came travel, and a love for photography. These are places I’ve been and the photos I took there.',
         stack: 'Landscapes and trips',
     },
 ];

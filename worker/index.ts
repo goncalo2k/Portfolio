@@ -3,11 +3,12 @@ import { connectLive, LIVE_PATH, receiveWebhook, WEBHOOK_PATH, type LiveEnv } fr
 import { fetchNowPlaying } from "./now-playing";
 
 export { NowPlayingHub } from "./live";
-import { fetchService, PHOTO_PATH, photoUrl, servePhoto, type ServiceEnv } from "./services";
+import { fetchService, PHOTO_PATH, photoUrl, servePhoto, usesServiceToken, type ServiceEnv } from "./services";
 
 const PHOTOS_PATH = "/api/photos";
 const NOW_PLAYING_PATH = "/api/spotify/now-playing";
 const NOW_PLAYING_TTL = 15;
+const PHOTOS_TTL = 60;
 const PAGE_SIZE = 100;
 const MAX_PHOTOS = 2000;
 
@@ -18,6 +19,10 @@ type GalleryImage = {
 	contentType?: string;
 	createdAt?: string;
 	stack?: string;
+	stackPosition?: number;
+	rotation?: number;
+	takenOn?: string;
+	location?: string;
 };
 
 type GalleryList = { data?: GalleryImage[]; total?: number };
@@ -26,16 +31,23 @@ export type Photo = {
 	id: string;
 	src: string;
 	alt: string;
-	takenAt?: string;
+	/** As exactly as it is known: 2019, 2019-06 or 2019-06-14. */
+	takenOn?: string;
+	location?: string;
 	stack?: string;
+	stackPosition?: number;
 };
 
 // The gallery API is called from the worker, not the browser: no CORS setup needed,
-// and the list response is cached at the edge for a few minutes.
+// and on the live site the list is cached at the edge for a moment.
 async function listPhotos(request: Request, env: ServiceEnv, ctx: ExecutionContext): Promise<Response> {
+	// The live site keeps the list for a minute. Every change made in its backoffice drops that copy, but only in the
+	// data centre that handled it, so the minute is the longest anyone else can wait. Staging and local dev, which use
+	// a closed gallery, keep nothing: they are for checking changes, and the gallery can also change without them.
+	const keep = !usesServiceToken(env);
 	const cache = caches.default;
 	const cacheKey = new Request(new URL(PHOTOS_PATH, request.url).toString());
-	const cached = await cache.match(cacheKey).catch(() => undefined);
+	const cached = keep && (await cache.match(cacheKey).catch(() => undefined));
 	if (cached) return cached;
 
 	const unavailable = (reason: string) => {
@@ -69,17 +81,20 @@ async function listPhotos(request: Request, env: ServiceEnv, ctx: ExecutionConte
 		.filter((img) => img.id && (img.contentType ?? "image/").startsWith("image/"))
 		.map((img) => ({
 			id: img.id!,
-			src: photoUrl(env, base, img.id!),
+			src: photoUrl(env, base, img.id!, img.rotation),
 			alt: img.description || img.name || "Analog photograph",
-			takenAt: img.createdAt,
+			takenOn: img.takenOn,
+			location: img.location,
 			stack: img.stack,
+			stackPosition: img.stackPosition,
 		}));
 
 	const response = Response.json(
 		{ photos },
-		{ headers: { "cache-control": "public, max-age=300" } },
+		// Browsers ask every time, so a change in the backoffice shows on the next reload.
+		{ headers: { "cache-control": keep ? `public, max-age=0, s-maxage=${PHOTOS_TTL}` : "no-store" } },
 	);
-	ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => undefined));
+	if (keep) ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => undefined));
 	return response;
 }
 

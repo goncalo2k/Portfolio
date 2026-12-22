@@ -21,8 +21,13 @@ export function fetchService(env: ServiceEnv, url: string, init: RequestInit = {
 export const PHOTO_PATH = "/api/photos/";
 
 /** Where a browser loads a visible photo from. It has no token, so a closed gallery goes through this worker. */
-export const photoUrl = (env: ServiceEnv, galleryUrl: string, id: string) =>
-	usesServiceToken(env) ? `${PHOTO_PATH}${encodeURIComponent(id)}` : `${galleryUrl}/images/${encodeURIComponent(id)}`;
+export function photoUrl(env: ServiceEnv, galleryUrl: string, id: string, rotation = 0): string {
+	const path = usesServiceToken(env) ? PHOTO_PATH : `${galleryUrl}/images/`;
+	return path + encodeURIComponent(id) + rotationQuery(rotation);
+}
+
+/** The gallery turns the photo itself. This only gives each turn its own address, so no old copy is shown. */
+export const rotationQuery = (rotation = 0) => (rotation ? `?rotation=${rotation}` : "");
 
 /** Passes on one photo of a closed gallery. It sends no write key, so hidden photos stay hidden. */
 export async function servePhoto(env: ServiceEnv, galleryUrl: string, id: string): Promise<Response> {
