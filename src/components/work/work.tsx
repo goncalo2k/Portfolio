@@ -41,14 +41,15 @@ function Stack({ tech, skills }: { tech: string[]; skills: string[] }) {
 }
 
 // The company's logo, with a light version for dark mode when there is one.
+// A tile logo is a square image with its own background, so its corners get rounded.
 // Its first letter stands in when there is no logo or it fails to load.
-function CompanyLogo({ company, src, darkSrc }: { company: string; src?: string; darkSrc?: string }) {
+function CompanyLogo({ company, src, darkSrc, tile }: { company: string; src?: string; darkSrc?: string; tile?: boolean }) {
     const [failed, setFailed] = useState(false);
     if (!src || failed) {
         return <span className='job__logo job__logo--monogram' aria-hidden='true'>{company.charAt(0)}</span>;
     }
     return (
-        <picture className='job__logo'>
+        <picture className={tile ? 'job__logo job__logo--tile' : 'job__logo'}>
             {darkSrc && <source srcSet={darkSrc} media='(prefers-color-scheme: dark)' />}
             <img src={src} alt='' height='24' onError={() => setFailed(true)} />
         </picture>
@@ -62,7 +63,7 @@ function Job({ job }: { job: Experience }) {
             <div className='job__when'>{period(job)}</div>
             <div>
                 <div className='job__head'>
-                    <CompanyLogo company={job.company} src={job.companyLogoUrl} darkSrc={job.companyLogoDarkUrl} />
+                    <CompanyLogo company={job.company} src={job.companyLogoUrl} darkSrc={job.companyLogoDarkUrl} tile={job.companyLogoTile} />
                     <h3 className='job__title'>
                         {job.position}
                         {job.current && <span className='job__now'>Now</span>}
