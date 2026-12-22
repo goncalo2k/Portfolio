@@ -57,6 +57,8 @@ The page calls `/api/admin/*` on the Worker, which checks the Cloudflare Access 
    - `GALLERY_WRITE_KEY`: a long random string, such as the output of `openssl rand -hex 32`.
 3. In the image-gallery repo, set `WRITE_API_KEY` to the same random string.
 
+The staging site (`staging.goncalo2k.com`) uses the staging gallery, which has its own database and photo storage. Its Worker, `portfolio-staging`, needs its own copy of the three secrets, and `staging.goncalo2k.com/admin` and `staging.goncalo2k.com/api/admin` must be destinations of the Access application.
+
 Local dev has no sign-in, and refuses changes while it points at the live gallery. To try the backoffice, copy `.dev.vars.example` to `.dev.vars` and run image-gallery locally on port 8787.
 
 ## Project Layout
