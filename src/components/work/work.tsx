@@ -51,7 +51,7 @@ function CompanyLogo({ company, src, darkSrc, tile }: { company: string; src?: s
     return (
         <picture className={tile ? 'job__logo job__logo--tile' : 'job__logo'}>
             {darkSrc && <source srcSet={darkSrc} media='(prefers-color-scheme: dark)' />}
-            <img src={src} alt='' height='24' onError={() => setFailed(true)} />
+            <img src={src} alt='' width='27' height='27' onError={() => setFailed(true)} />
         </picture>
     );
 }
