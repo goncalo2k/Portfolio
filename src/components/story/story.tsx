@@ -39,7 +39,7 @@ export default function Story({ moments, photos, onOpen }: {
     const scroller = useRef<HTMLOListElement>(null);
     const [current, setCurrent] = useState(0);
 
-    // The counter and buttons follow every kind of scrolling: swipes, drags, keys and buttons.
+    // The timeline and arrows follow every kind of scrolling: swipes, drags, keys and buttons.
     useEffect(() => {
         const list = scroller.current;
         if (!list) return;
@@ -110,7 +110,10 @@ export default function Story({ moments, photos, onOpen }: {
                         disabled={current === 0} onClick={() => go(current - 1)}>
                         <FiChevronLeft />
                     </button>
-                    <span className='story__count' aria-live='polite'>{current + 1} of {moments.length}</span>
+                    <div className='story__timeline' aria-hidden='true'>
+                        <div style={{ transform: `scaleX(${(current + 1) / moments.length})` }} />
+                    </div>
+                    <span className='story__position' aria-live='polite'>Moment {current + 1} of {moments.length}</span>
                     <button type='button' className='story__arrow story__arrow--next' aria-label='Next moment'
                         disabled={current === moments.length - 1} onClick={() => go(current + 1)}>
                         <FiChevronRight />

@@ -230,15 +230,15 @@ export default function Photos() {
                 <div className='section-head'>
                     <h2>Photos</h2>
                     <p>{moments.length > 0 ? 'A few moments that shaped me.' : 'From my film photography.'}</p>
+                    {status === 'ready' && (
+                        <button type='button' className='text-link photos__all' onClick={() => setLibraryOpen(true)}>
+                            Show all {photos.length} photos
+                        </button>
+                    )}
                 </div>
                 {status === 'loading'
                     ? <div className='photos__loading' aria-hidden='true' />
                     : <Story moments={moments} photos={photos} onOpen={openPhoto} />}
-                {status === 'ready' && (
-                    <button type='button' className='text-link photos__all' onClick={() => setLibraryOpen(true)}>
-                        Show all {photos.length} photos
-                    </button>
-                )}
             </div>
 
             {createPortal(

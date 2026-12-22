@@ -53,7 +53,10 @@
         aspect-ratio: 3 / 2;
     }
 
-    &__under, &__flip {
+    &__under {
+        display: block;
+        object-fit: cover;
+        transform-origin: bottom;
         position: absolute;
         inset: 0 0 var(--edge);
         width: 100%;
@@ -61,12 +64,6 @@
         border-radius: 14px;
         background: var(--line);
         box-shadow: 0 0 0 3px var(--orange-tint);
-    }
-
-    &__under {
-        display: block;
-        object-fit: cover;
-        transform-origin: bottom;
 
         &--1 { transform: translateY(12px) scale(0.965); }
         &--2 { transform: translateY(24px) scale(0.93); }
@@ -74,25 +71,33 @@
         &--1:first-child { transform: translateY(24px) scale(0.95); }
     }
 
-    // The stack's photos side by side, one in view. At either end, a swipe carries on to the next moment.
-    &__flip {
-        display: flex;
-        overflow: auto hidden;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: none;
-        touch-action: pan-x pan-y pinch-zoom;
+    // Shows one photo of the strip, which slides up and down behind it.
+    &__cover {
+        all: unset;
+        position: absolute;
+        inset: 0 0 var(--edge);
+        border-radius: 14px;
+        overflow: clip;
+        background: var(--line);
+        box-shadow: 0 0 0 3px var(--orange-tint);
+        cursor: zoom-in;
     }
 
-    &__print {
-        all: unset;
-        position: relative;
-        flex: 0 0 100%;
+    &__strip {
+        display: block;
         height: 100%;
-        scroll-snap-align: start;
-        scroll-snap-stop: always;
-        cursor: zoom-in;
+        transform: translateY(calc(var(--index) * -100% + var(--drag, 0px)));
+        transition: transform 0.4s cubic-bezier(0.3, 0.7, 0.3, 1);
+
+        &--jump { transition: none; }
 
         img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    }
+
+    &__cover.is-dragging {
+        cursor: grabbing;
+
+        .story__strip { transition: none; }
     }
 
     // Flips the stack. Kept small in the photo's corner, away from the arrows that change moment.
@@ -101,19 +106,23 @@
         right: 12px;
         bottom: calc(var(--edge) + 12px);
         display: flex;
+        flex-direction: column;
         align-items: center;
         border-radius: 10px;
         background: rgb(30 24 20 / 0.6);
         color: #F4EEE9;
         font-size: 14px;
+        line-height: 1.2;
         font-variant-numeric: tabular-nums;
+
+        span { min-width: 44px; padding: 0 6px; text-align: center; }
 
         button {
             all: unset;
             position: relative;
             display: grid;
             place-items: center;
-            width: 36px;
+            width: 100%;
             height: 36px;
             font-size: 18px;
             cursor: pointer;
@@ -126,7 +135,7 @@
     }
 
     // Drawn inside the photo, so it follows the rounded corners and the track can't cut it off.
-    &__photo:focus-visible, &__print:focus-visible {
+    &__photo:focus-visible, &__cover:focus-visible {
         outline: none;
 
         &::after {
@@ -146,7 +155,7 @@
 
     &__more { margin-top: 4px; }
 
-    &__nav { margin-top: 12px; }
+    &__nav { display: flex; align-items: center; margin-top: 16px; }
 
     // Plain arrows in the margins beside the photos, level with the middle of the photo.
     &__arrow {
@@ -168,7 +177,32 @@
         &:disabled { color: var(--fog); opacity: 0.3; cursor: default; }
     }
 
-    &__count { font-size: 15px; color: var(--fog); font-variant-numeric: tabular-nums; }
+    // Fills up as the story moves along, one part per moment.
+    &__timeline {
+        flex: 1;
+        height: 3px;
+        border-radius: 2px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--fog) 30%, transparent);
+
+        div {
+            height: 100%;
+            border-radius: inherit;
+            background: var(--orange-strong);
+            transform-origin: left;
+            transition: transform 0.4s ease;
+        }
+    }
+
+    // The same thing in words, for screen readers.
+    &__position {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 
     @media (max-width: 860px) {
         &__track {
@@ -184,24 +218,22 @@
 
         &__moment { flex-basis: 85vw; }
 
-        // No room beside the photo, so the arrows go either side of the count.
-        &__nav { display: flex; align-items: center; margin-top: 4px; margin-left: -14px; }
+        // No room beside the photo, so the arrows go either side of the timeline.
+        &__nav { gap: 4px; margin: 4px -14px 0; }
         &__arrow { position: static; width: 44px; height: 44px; transform: none; font-size: 26px; }
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        &__track, &__flip { scroll-behavior: smooth; }
+        &__track { scroll-behavior: smooth; }
     }
 
     // Set by useDragScroll while a mouse drags the track, and until it comes to rest.
-    &__track, &__flip {
-        &.is-dragging, &.is-settling { scroll-snap-type: none; }
-    }
-    &__track.is-dragging, &__flip.is-dragging {
+    &__track.is-dragging, &__track.is-settling { scroll-snap-type: none; }
+    &__track.is-dragging {
         scroll-behavior: auto;
         user-select: none;
         cursor: grabbing;
 
-        .story__photo, .story__print, .story__more { cursor: grabbing; }
+        .story__photo, .story__cover, .story__more { cursor: grabbing; }
     }
 }
