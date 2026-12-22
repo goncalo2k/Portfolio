@@ -51,60 +51,43 @@
         &--missing { cursor: default; }
     }
 
-    // One photo of a stack on top of the next ones, whose lower edges stick out like a pile of prints.
+    // A stack: one photo in front of the next ones, whose lower edges stick out like a pile of prints.
     // It takes up the same space as a single photo, so the titles line up across moments.
     &__pile {
         --edge: 24px;
         position: relative;
         width: 100%;
         aspect-ratio: 3 / 2;
+        border-radius: 14px;
+        // Photos that trade places move past the edges for a moment.
+        overflow: clip;
+        isolation: isolate;
     }
 
-    &__under {
-        display: block;
-        object-fit: cover;
-        transform-origin: bottom;
+    // Placed and animated by StoryPile.
+    &__card {
         position: absolute;
         inset: 0 0 var(--edge);
+        display: block;
         width: 100%;
         height: calc(100% - var(--edge));
         border-radius: 14px;
+        object-fit: cover;
         background: var(--line);
         box-shadow: 0 0 0 3px var(--orange-tint);
-
-        &--1 { transform: translateY(12px) scale(0.965); }
-        &--2 { transform: translateY(24px) scale(0.93); }
-        // A stack of two has one photo underneath, which then takes up the whole edge.
-        &--1:first-child { transform: translateY(24px) scale(0.95); }
+        transition: transform 0.44s ease, opacity 0.2s ease;
     }
 
-    // Shows one photo of the strip, which slides up and down behind it.
+    // An invisible button over the front photo, which stays put while the photos move.
     &__cover {
         all: unset;
         position: absolute;
         inset: 0 0 var(--edge);
+        z-index: 5;
         border-radius: 14px;
-        overflow: clip;
-        background: var(--line);
-        box-shadow: 0 0 0 3px var(--orange-tint);
         cursor: zoom-in;
-    }
 
-    &__strip {
-        display: block;
-        height: 100%;
-        transform: translateY(calc(var(--index) * -100% + var(--drag, 0px)));
-        transition: transform 0.4s cubic-bezier(0.3, 0.7, 0.3, 1);
-
-        &--jump { transition: none; }
-
-        img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    }
-
-    &__cover.is-dragging {
-        cursor: grabbing;
-
-        .story__strip { transition: none; }
+        &.is-dragging { cursor: grabbing; }
     }
 
     // Flips the stack. Kept small in the photo's corner, away from the arrows that change moment.
@@ -112,6 +95,7 @@
         position: absolute;
         right: 12px;
         bottom: calc(var(--edge) + 12px);
+        z-index: 6;
         display: flex;
         flex-direction: column;
         align-items: center;

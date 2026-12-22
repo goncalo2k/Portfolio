@@ -5,13 +5,17 @@ const START_AFTER = 6;
 const FLIP_AFTER = 50;
 
 /**
- * Lets a mouse drag an element's content up or down by one step. Sideways drags are left to the story's track,
- * and touch is left alone, so a finger on the photo always scrolls the page.
- * The distance is written to `--drag` while the mouse moves.
+ * Lets a mouse drag the front photo of a stack: down for the next one, up for the previous one.
+ * Sideways drags are left to the story's track, and touch is left alone, so a finger on the photo always scrolls the page.
+ * `onDrag` gets the distance while the mouse moves and 0 at the end, `onStep` the direction and how far it was dragged.
  */
-export function useVerticalDrag(ref: RefObject<HTMLElement | null>, canStep: (step: number) => boolean, onStep: (step: number) => void) {
-    const latest = useRef({ canStep, onStep });
-    useEffect(() => { latest.current = { canStep, onStep }; });
+export function useVerticalDrag(
+    ref: RefObject<HTMLElement | null>,
+    onDrag: (y: number) => void,
+    onStep: (step: number, from: number) => void,
+) {
+    const latest = useRef({ onDrag, onStep });
+    useEffect(() => { latest.current = { onDrag, onStep }; });
 
     useEffect(() => {
         const el = ref.current;
@@ -22,7 +26,7 @@ export function useVerticalDrag(ref: RefObject<HTMLElement | null>, canStep: (st
 
         const reset = () => {
             el.classList.remove('is-dragging');
-            el.style.removeProperty('--drag');
+            latest.current.onDrag(0);
         };
         const stop = () => {
             pointer = null;
@@ -40,8 +44,7 @@ export function useVerticalDrag(ref: RefObject<HTMLElement | null>, canStep: (st
                 dragged = true;
                 el.classList.add('is-dragging');
             }
-            // At either end the photo gives a little, then springs back.
-            el.style.setProperty('--drag', `${latest.current.canStep(y < 0 ? 1 : -1) ? y : y * 0.2}px`);
+            latest.current.onDrag(y);
         };
         const onEnd = (e: PointerEvent) => {
             if (e.pointerId !== pointer) return;
@@ -49,8 +52,7 @@ export function useVerticalDrag(ref: RefObject<HTMLElement | null>, canStep: (st
             if (!dragged) return;
             reset();
             const y = e.clientY - start.y;
-            const step = y < 0 ? 1 : -1;
-            if (e.type === 'pointerup' && Math.abs(y) > FLIP_AFTER && latest.current.canStep(step)) latest.current.onStep(step);
+            if (e.type === 'pointerup' && Math.abs(y) > FLIP_AFTER) latest.current.onStep(y > 0 ? 1 : -1, y);
         };
         const onDown = (e: PointerEvent) => {
             dragged = false;
