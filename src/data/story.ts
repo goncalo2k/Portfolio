@@ -8,6 +8,7 @@
 //     title: 'First roll',
 //     text: 'A sentence or two about this moment.',
 //     when: 'Summer 2021',
+//     stack: 'Landscapes and trips',
 // }
 
 export type StoryMoment = {
@@ -16,6 +17,8 @@ export type StoryMoment = {
     title: string;
     text: string;
     when?: string;
+    /** A stack from the backoffice. Its photos sit behind this one and open with it. */
+    stack?: string;
 };
 
 // Draft wording, to be replaced with Gonçalo's own.
@@ -55,6 +58,7 @@ export const story: StoryMoment[] = [
         photoId: '9f170f58-ea2f-42cc-8285-129cd6a55db0',
         title: 'Going to see things',
         text: 'Trips taken to see places for myself.',
+        stack: 'Landscapes and trips',
     },
     {
         id: 'dinner',
