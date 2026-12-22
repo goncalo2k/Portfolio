@@ -50,6 +50,7 @@ export default function StoryPile({ photos, onOpen, onFront }: {
     const { index } = shown;
     const sizeOf = (i: number) => fit(ratios[photos[i].id] ?? 1.5, stage);
     const front = sizeOf(index);
+    const ahead = shown.step ? 8 : 3;
 
     useLayoutEffect(() => {
         const el = stageRef.current;
@@ -141,8 +142,9 @@ export default function StoryPile({ photos, onOpen, onFront }: {
             <div ref={stageRef} className='story__stage'>
                 {photos.map((photo, i) => {
                     const place = (i - index + count) % count;
-                    // Only the pile itself, the next photo to join it and the one that went to the back.
-                    if (place > 3 && place !== count - 1) return null;
+                    // Only the pile itself and the photos about to join it from either side. Once someone starts
+                    // flipping, more of them load ahead, so each one's shape is known before it comes up.
+                    if (place > ahead && place < count - (ahead > 3 ? 3 : 1)) return null;
                     const size = sizeOf(i);
                     return (
                         <img key={photo.id} ref={(el) => { if (el) cards.current.set(i, el); else cards.current.delete(i); }}
