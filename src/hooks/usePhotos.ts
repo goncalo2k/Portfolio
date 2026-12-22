@@ -16,7 +16,8 @@ export default function usePhotos(): State {
 
     useEffect(() => {
         const controller = new AbortController();
-        fetch('/api/photos', { signal: controller.signal })
+        // Always asks the server, so a change made in the backoffice shows on the next page load.
+        fetch('/api/photos', { signal: controller.signal, cache: 'no-cache' })
             .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
             .then((body: { photos?: Photo[] }) => setState({ status: 'ready', photos: body.photos ?? [] }))
             .catch((error) => {
