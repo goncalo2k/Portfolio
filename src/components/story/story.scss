@@ -40,11 +40,56 @@
         &--missing { cursor: default; }
     }
 
+    // The cover on top of the next photos in its stack, whose lower edges stick out like a pile of prints.
+    // It takes up the same space as a single photo, so the titles line up across moments.
+    &__pile {
+        all: unset;
+        display: block;
+        position: relative;
+        width: 100%;
+        aspect-ratio: 3 / 2;
+        cursor: zoom-in;
+
+        img {
+            position: absolute;
+            inset: 0 0 24px;
+            width: 100%;
+            height: calc(100% - 24px);
+            object-fit: cover;
+            border-radius: 14px;
+            background: var(--line);
+            box-shadow: 0 0 0 3px var(--orange-tint);
+            transition: transform 0.3s ease;
+        }
+
+        img:nth-last-child(2) { transform: translateY(12px) scale(0.965); transform-origin: bottom; }
+        img:nth-last-child(3) { transform: translateY(24px) scale(0.93); transform-origin: bottom; }
+
+        &:hover img:last-child { transform: translateY(-3px); }
+        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: -3px; border-radius: 14px; }
+    }
+
     &__when { margin: 14px 0 0; font-size: 15px; color: var(--fog); }
 
     &__title { margin-top: 8px; font-size: 24px; font-weight: 700; line-height: 1.2; }
 
     &__text { margin: 8px 0 0; font-size: 17px; max-width: 52ch; }
+
+    &__more {
+        all: unset;
+        margin-top: 10px;
+        padding: 4px 0;
+        font-size: 17px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: underline;
+        text-decoration-color: var(--orange);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 4px;
+
+        &:hover { color: var(--orange-strong); }
+        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 3px; border-radius: 4px; }
+    }
 
     &__nav {
         display: flex;
@@ -85,6 +130,6 @@
         user-select: none;
         cursor: grabbing;
 
-        .story__photo { cursor: grabbing; }
+        .story__photo, .story__pile, .story__more { cursor: grabbing; }
     }
 }
