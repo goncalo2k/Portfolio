@@ -37,7 +37,8 @@
 
     &__left { display: grid; gap: 34px; }
 
-    &__right { display: grid; gap: 14px; }
+    // The song is as wide as the pile's table, which the tilted prints never reach over.
+    &__right { display: grid; gap: 20px; }
 
     &__who {
         h1 {
@@ -66,7 +67,8 @@
     }
 
     @media (max-width: 860px) {
-        &__body { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+        &__body { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+        &__right { width: 100%; max-width: 520px; margin: 0 auto; }
     }
 }
 
@@ -98,5 +100,5 @@
         &:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
     }
 
-    @media (max-width: 860px) { height: 350px; max-height: none; }
+    @media (max-width: 860px) { height: min(96vw, 470px); max-height: none; }
 }
