@@ -3,7 +3,6 @@ export const skillAreas = {
     frontend: 'Frontend',
     backend: 'Backend',
     data: 'Data & infrastructure',
-    cloud: 'Cloud',
     test: 'Testing',
     platform: 'Platforms and APIs',
 } as const;
@@ -12,13 +11,13 @@ export type SkillArea = keyof typeof skillAreas;
 
 // Every technology shown on the page belongs to one area, which sets its label and colour.
 const areaOf: Record<string, SkillArea> = {
-    TypeScript: 'lang', JavaScript: 'lang', Java: 'lang',
-    Angular: 'frontend', React: 'frontend', 'Next.js': 'frontend', Flutter: 'frontend',
+    TypeScript: 'lang', JavaScript: 'lang', Java: 'lang', Python: 'lang',
+    Angular: 'frontend', React: 'frontend', Vue: 'frontend', 'Next.js': 'frontend', Flutter: 'frontend',
     Sass: 'frontend', Vite: 'frontend',
-    'Spring Boot': 'backend', 'Node.js': 'backend', NestJS: 'backend', Kafka: 'backend',
+    '.NET': 'backend', 'Spring Boot': 'backend', 'Node.js': 'backend', NestJS: 'backend', Kafka: 'backend',
     MCP: 'backend', 'JWT-based Authentication': 'backend',
     PostgreSQL: 'data', MongoDB: 'data', 'AWS DynamoDB': 'data', Redis: 'data', D1: 'data',
-    'Cloudflare Workers': 'cloud', R2: 'cloud', Render: 'cloud', AWS: 'cloud',
+    AWS: 'data', Azure: 'data', Cloudflare: 'data', 'Cloudflare Workers': 'data', R2: 'data', Render: 'data',
     Jest: 'test', Playwright: 'test',
     Salesforce: 'platform', 'GitHub API': 'platform', 'Spotify API': 'platform',
 };
