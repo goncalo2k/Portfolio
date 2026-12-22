@@ -50,7 +50,7 @@ function CompanyLogo({ company, src, darkSrc }: { company: string; src?: string;
     return (
         <picture className='job__logo'>
             {darkSrc && <source srcSet={darkSrc} media='(prefers-color-scheme: dark)' />}
-            <img src={src} alt='' height='40' onError={() => setFailed(true)} />
+            <img src={src} alt='' height='24' onError={() => setFailed(true)} />
         </picture>
     );
 }

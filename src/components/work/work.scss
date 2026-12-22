@@ -11,27 +11,28 @@
     &__head {
         display: flex;
         align-items: flex-start;
-        gap: 14px;
+        gap: 10px;
     }
 
-    // The logo on its own, 40px tall, with no tile behind it.
+    // A small logo, 24px tall, centred on the title's first line (22px at line-height 1.2 is about 26px).
     &__logo {
         flex: none;
         display: block;
-        height: 40px;
+        height: 24px;
+        margin-top: 1px;
 
-        img { display: block; height: 100%; width: auto; max-width: 64px; object-fit: contain; }
+        img { display: block; height: 100%; width: auto; max-width: 28px; object-fit: contain; }
 
         // Only shown when a logo is missing or fails to load.
         &--monogram {
             display: grid;
             place-items: center;
-            width: 40px;
-            border-radius: 10px;
+            width: 24px;
+            border-radius: 6px;
             background: var(--orange);
             color: var(--ink);
             font-weight: 800;
-            font-size: 18px;
+            font-size: 13px;
             line-height: 1;
         }
     }
