@@ -2,15 +2,23 @@ import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
 const START_AFTER = 6;
+const FLIP_AFTER = 50;
+
+const canScroll = (el: HTMLElement, delta: number) =>
+    delta < 0 ? el.scrollLeft < el.scrollWidth - el.clientWidth - 1 : el.scrollLeft > 1;
 
 /**
  * Lets a mouse drag a horizontal scroller sideways. Touch and trackpads already scroll it natively.
- * `onRelease` runs when a drag ends and should scroll to where the track settles.
+ * A drag that starts on a stack (`data-flip`) flips its photos, and moves the track once there are none left that way,
+ * which is also how the browser hands over a swipe.
+ * `onRelease` runs when a drag of the track ends and should scroll to where it settles.
  */
 export function useDragScroll(ref: RefObject<HTMLElement | null>, onRelease: () => void) {
     useEffect(() => {
         const track = ref.current;
         if (!track) return;
+        let scroller: HTMLElement = track;
+        let stack: HTMLElement | null = null;
         let startX = 0;
         let startScroll = 0;
         let pointer: number | null = null;
@@ -20,8 +28,8 @@ export function useDragScroll(ref: RefObject<HTMLElement | null>, onRelease: () 
         // Snapping stays off until the track has settled, otherwise turning it back on makes it jump.
         const settled = () => {
             window.clearTimeout(settleTimer);
-            track.removeEventListener('scrollend', settled);
-            track.classList.remove('is-settling');
+            scroller.removeEventListener('scrollend', settled);
+            scroller.classList.remove('is-settling');
         };
 
         const onMove = (e: PointerEvent) => {
@@ -31,10 +39,12 @@ export function useDragScroll(ref: RefObject<HTMLElement | null>, onRelease: () 
                 if (Math.abs(delta) < START_AFTER) return;
                 dragged = true;
                 settled();
-                track.classList.add('is-dragging');
+                scroller = stack && canScroll(stack, delta) ? stack : track;
+                startScroll = scroller.scrollLeft;
+                scroller.classList.add('is-dragging');
                 window.getSelection()?.removeAllRanges();
             }
-            track.scrollLeft = startScroll - delta;
+            scroller.scrollLeft = startScroll - delta;
         };
 
         const stopListening = () => {
@@ -48,12 +58,15 @@ export function useDragScroll(ref: RefObject<HTMLElement | null>, onRelease: () 
             if (e.pointerId !== pointer) return;
             stopListening();
             if (!dragged) return;
-            track.classList.add('is-settling');
-            track.classList.remove('is-dragging');
-            track.addEventListener('scrollend', settled);
+            scroller.classList.add('is-settling');
+            scroller.classList.remove('is-dragging');
+            scroller.addEventListener('scrollend', settled);
             // Covers browsers without scrollend, and drags that end exactly on a moment.
             settleTimer = window.setTimeout(settled, 800);
-            onRelease();
+            if (scroller === track) { onRelease(); return; }
+            const moved = startX - e.clientX;
+            const step = Math.abs(moved) > FLIP_AFTER ? Math.sign(moved) : 0;
+            scroller.scrollTo({ left: (Math.round(startScroll / scroller.clientWidth) + step) * scroller.clientWidth });
         };
 
         const onDown = (e: PointerEvent) => {
@@ -61,7 +74,7 @@ export function useDragScroll(ref: RefObject<HTMLElement | null>, onRelease: () 
             if (e.pointerType !== 'mouse' || e.button !== 0) return;
             pointer = e.pointerId;
             startX = e.clientX;
-            startScroll = track.scrollLeft;
+            stack = (e.target as Element).closest<HTMLElement>('[data-flip]');
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onEnd);
             window.addEventListener('pointercancel', onEnd);
@@ -84,7 +97,7 @@ export function useDragScroll(ref: RefObject<HTMLElement | null>, onRelease: () 
         return () => {
             stopListening();
             settled();
-            track.classList.remove('is-dragging');
+            scroller.classList.remove('is-dragging');
             track.removeEventListener('pointerdown', onDown);
             track.removeEventListener('click', onClick, true);
             track.removeEventListener('dragstart', onDragStart);

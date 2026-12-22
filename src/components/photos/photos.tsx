@@ -235,7 +235,7 @@ export default function Photos() {
                     ? <div className='photos__loading' aria-hidden='true' />
                     : <Story moments={moments} photos={photos} onOpen={openPhoto} />}
                 {status === 'ready' && (
-                    <button type='button' className='pill-button photos__all' onClick={() => setLibraryOpen(true)}>
+                    <button type='button' className='text-link photos__all' onClick={() => setLibraryOpen(true)}>
                         Show all {photos.length} photos
                     </button>
                 )}

@@ -81,6 +81,22 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.05; }
   p { margin: 10px 0 0; color: var(--fog); max-width: 56ch; }
 }
 
+// A button that reads as a link.
+.text-link {
+  all: unset;
+  display: inline-block;
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--orange);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+
+  &:hover { color: var(--orange-strong); }
+  &:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+}
+
 .pill-button {
   display: inline-flex;
   align-items: center;
