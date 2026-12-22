@@ -132,11 +132,10 @@
 
     &__title { margin-top: 8px; font-size: 24px; font-weight: 700; line-height: 1.2; }
 
-    &__details { margin: 6px 0 0; font-size: 15px; color: var(--fog); }
-
     &__texts { display: grid; margin-top: 8px; }
+    &__texts + &__texts { margin-top: 6px; }
 
-    &__text {
+    &__text, &__details {
         grid-area: 1 / 1;
         margin: 0;
         font-size: 17px;
@@ -145,6 +144,8 @@
 
         &[data-shown='false'] { visibility: hidden; opacity: 0; }
     }
+
+    &__details { font-size: 15px; color: var(--fog); }
 
     &__nav { display: flex; align-items: center; margin-bottom: var(--bar-gap); }
 

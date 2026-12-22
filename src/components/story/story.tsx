@@ -41,11 +41,13 @@ function Moment({ moment, photos, onOpen }: {
 }) {
     const [front, setFront] = useState(0);
     const own = momentPhotos(moment, photos);
-    const details = own.map(formatDetails);
     const textFor = (photo?: Photo) => (photo && moment.captions?.[photo.id]) ?? moment.text;
     const shown = textFor(own[front]);
     // Every text the stack can show takes up its space, so flipping never moves the page.
     const texts = Array.from(new Set([shown, ...own.map(textFor)]));
+    // The same goes for the dates and places. A photo without either shows none of them.
+    const details = own[front] ? formatDetails(own[front]) : '';
+    const allDetails = Array.from(new Set(own.map(formatDetails).filter(Boolean)));
 
     return (
         <li className='story__moment'>
@@ -61,8 +63,11 @@ function Moment({ moment, photos, onOpen }: {
             <div className='story__texts'>
                 {texts.map((text) => <p key={text} className='story__text' data-shown={text === shown}>{text}</p>)}
             </div>
-            {/* Keeps its line while a photo without a date or place is in front, so flipping never moves the page. */}
-            {details.some(Boolean) && <p className='story__details'>{details[front] || '\u00a0'}</p>}
+            {allDetails.length > 0 && (
+                <div className='story__texts'>
+                    {allDetails.map((text) => <p key={text} className='story__details' data-shown={text === details}>{text}</p>)}
+                </div>
+            )}
         </li>
     );
 }
