@@ -1,0 +1,71 @@
+// Desktop: one moment per snap point in a horizontal track.
+// 860px and below: the moments stack and the buttons go away.
+.story {
+    &__track {
+        display: flex;
+        gap: 24px;
+        margin: 0;
+        padding: 0 0 8px;
+        list-style: none;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: thin;
+        border-radius: 14px;
+
+        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 4px; }
+    }
+
+    &__moment {
+        flex: 0 0 max(300px, 70%);
+        scroll-snap-align: start;
+    }
+
+    &__photo {
+        all: unset;
+        display: block;
+        width: 100%;
+        aspect-ratio: 3 / 2;
+        border-radius: 14px;
+        overflow: hidden;
+        background: var(--line);
+        cursor: zoom-in;
+
+        img { display: block; width: 100%; height: 100%; object-fit: cover; }
+        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 3px; }
+
+        &--missing { cursor: default; }
+    }
+
+    &__when { margin: 14px 0 0; font-size: 15px; color: var(--fog); }
+
+    &__title { margin-top: 8px; font-size: 24px; font-weight: 700; line-height: 1.2; }
+
+    &__text { margin: 8px 0 0; font-size: 17px; max-width: 52ch; }
+
+    &__nav {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 20px;
+
+        .round-button:disabled { opacity: 0.35; cursor: default; }
+    }
+
+    &__count { font-size: 15px; color: var(--fog); font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 860px) {
+        &__track {
+            flex-direction: column;
+            gap: 40px;
+            overflow: visible;
+            scroll-snap-type: none;
+        }
+
+        &__moment { flex: none; }
+        &__nav { display: none; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        &__track { scroll-behavior: smooth; }
+    }
+}

@@ -4,9 +4,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { FiChevronLeft, FiChevronRight, FiX } from 'react-icons/fi';
 import usePhotos from '../../hooks/usePhotos';
 import type { Photo } from '../../hooks/usePhotos';
+import Story from '../story/story';
+import { useStory } from '../story/use-story';
 import './photos.scss';
-
-const GRID_COUNT = 9;
 
 const frameLabel = (i: number) => `${i + 1}`;
 
@@ -177,29 +177,22 @@ export default function Photos() {
         [photos.length],
     );
 
-    // Nothing to show: leave the section out rather than render an empty grid.
-    if (status === 'error' || (status === 'ready' && photos.length === 0)) return null;
+    const moments = useStory(photos);
 
-    const featured = photos.slice(0, GRID_COUNT);
+    // Nothing to show: leave the section out rather than render an empty block.
+    if (status === 'error' || (status === 'ready' && photos.length === 0)) return null;
 
     return (
         <section id='photos' className='section photos'>
             <div className='wrap'>
                 <div className='section-head'>
                     <h2>Photos</h2>
-                    <p>Some frames from my film photography. Select one to see it larger.</p>
+                    <p>{moments.length > 0 ? 'A few moments that shaped me.' : 'From my film photography.'}</p>
                 </div>
-                <div className='photos__grid'>
-                    {status === 'loading'
-                        ? Array.from({ length: GRID_COUNT }, (_, i) => <div key={i} className='photos__frame photos__frame--skeleton' />)
-                        : featured.map((photo, i) => (
-                            <button key={photo.id} type='button' className='photos__frame' onClick={() => setOpen(i)}
-                                aria-label={`Open photo: ${photo.alt}`}>
-                                <img src={photo.src} alt={photo.alt} loading='lazy' decoding='async' />
-                            </button>
-                        ))}
-                </div>
-                {status === 'ready' && photos.length > GRID_COUNT && (
+                {status === 'loading'
+                    ? <div className='photos__loading' aria-hidden='true' />
+                    : <Story moments={moments} photos={photos} onOpen={setOpen} />}
+                {status === 'ready' && (
                     <button type='button' className='pill-button photos__all' onClick={() => setLibraryOpen(true)}>
                         Show all {photos.length} photos
                     </button>
