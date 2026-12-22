@@ -14,22 +14,20 @@
         gap: 14px;
     }
 
-    // 40px tile; the title's first line (22px at 1.2) sits level with its top.
+    // The logo on its own, 40px tall, with no tile behind it.
     &__logo {
         flex: none;
-        display: grid;
-        place-items: center;
-        width: 40px;
+        display: block;
         height: 40px;
-        padding: 6px;
-        border-radius: 10px;
-        background: #fff;
-        box-sizing: border-box;
 
-        img { display: block; width: 100%; height: 100%; object-fit: contain; }
+        img { display: block; height: 100%; width: auto; max-width: 64px; object-fit: contain; }
 
-        // Orange rather than the tint, which is too dark behind ink text in dark mode.
+        // Only shown when a logo is missing or fails to load.
         &--monogram {
+            display: grid;
+            place-items: center;
+            width: 40px;
+            border-radius: 10px;
             background: var(--orange);
             color: var(--ink);
             font-weight: 800;
