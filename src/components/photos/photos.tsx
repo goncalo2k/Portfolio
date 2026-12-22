@@ -70,10 +70,14 @@ function Lightbox({ photos, index, onClose, onMove }: {
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); }
-            if (e.key === 'ArrowRight') onMove(1);
-            if (e.key === 'ArrowLeft') onMove(-1);
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                // Neither the story's own key handling nor the browser may scroll the page behind.
+                e.stopPropagation();
+                e.preventDefault();
+                onMove(e.key === 'ArrowRight' ? 1 : -1);
+            }
         };
-        // Capture phase, so Esc closes the photo before the library underneath sees it.
+        // Capture phase, so Esc and the arrows stay with the photo instead of reaching the library or story underneath.
         window.addEventListener('keydown', onKey, true);
         return () => window.removeEventListener('keydown', onKey, true);
     }, [onClose, onMove]);
