@@ -3,6 +3,7 @@ import { connectLive, LIVE_PATH, receiveWebhook, WEBHOOK_PATH, type LiveEnv } fr
 import { fetchNowPlaying } from "./now-playing";
 
 export { NowPlayingHub } from "./live";
+import { fetchService, PHOTO_PATH, photoUrl, servePhoto, type ServiceEnv } from "./services";
 
 const PHOTOS_PATH = "/api/photos";
 const NOW_PLAYING_PATH = "/api/spotify/now-playing";
@@ -31,7 +32,7 @@ export type Photo = {
 
 // The gallery API is called from the worker, not the browser: no CORS setup needed,
 // and the list response is cached at the edge for a few minutes.
-async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function listPhotos(request: Request, env: ServiceEnv, ctx: ExecutionContext): Promise<Response> {
 	const cache = caches.default;
 	const cacheKey = new Request(new URL(PHOTOS_PATH, request.url).toString());
 	const cached = await cache.match(cacheKey).catch(() => undefined);
@@ -49,7 +50,7 @@ async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Pr
 	const images: GalleryImage[] = [];
 	try {
 		for (let offset = 0; offset < MAX_PHOTOS; offset += PAGE_SIZE) {
-			const upstream = await fetch(`${base}/images?limit=${PAGE_SIZE}&offset=${offset}`, {
+			const upstream = await fetchService(env, `${base}/images?limit=${PAGE_SIZE}&offset=${offset}`, {
 				headers: { accept: "application/json" },
 			});
 			if (!upstream.ok) return unavailable(`upstream status ${upstream.status}`);
@@ -68,7 +69,7 @@ async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Pr
 		.filter((img) => img.id && (img.contentType ?? "image/").startsWith("image/"))
 		.map((img) => ({
 			id: img.id!,
-			src: `${base}/images/${encodeURIComponent(img.id!)}`,
+			src: photoUrl(env, base, img.id!),
 			alt: img.description || img.name || "Analog photograph",
 			takenAt: img.createdAt,
 			stack: img.stack,
@@ -84,7 +85,7 @@ async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Pr
 
 // Proxied through the worker: no CORS dependency on the provider, and a short edge cache
 // so visitors don't each trigger a Spotify API call.
-async function nowPlaying(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function nowPlaying(request: Request, env: ServiceEnv, ctx: ExecutionContext): Promise<Response> {
 	const cache = caches.default;
 	const cacheKey = new Request(new URL(NOW_PLAYING_PATH, request.url).toString());
 	const cached = await cache.match(cacheKey).catch(() => undefined);
@@ -102,6 +103,9 @@ export default {
 
 		if (url.pathname === PHOTOS_PATH && request.method === "GET") {
 			return listPhotos(request, env, ctx);
+		}
+		if (url.pathname.startsWith(PHOTO_PATH) && request.method === "GET") {
+			return servePhoto(env, (env.IMAGE_GALLERY_URL ?? "").replace(/\/$/, ""), url.pathname.slice(PHOTO_PATH.length));
 		}
 		if (url.pathname === NOW_PLAYING_PATH && request.method === "GET") {
 			return nowPlaying(request, env, ctx);
@@ -122,4 +126,4 @@ export default {
 		}
 		return new Response(null, { status: 404 });
 	},
-} satisfies ExportedHandler<AdminEnv & LiveEnv>;
+} satisfies ExportedHandler<AdminEnv & LiveEnv & ServiceEnv>;

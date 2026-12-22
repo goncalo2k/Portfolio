@@ -49,7 +49,7 @@ function Card({ image, selected, onSelect, onChange }: {
     };
 
     const copy = async () => {
-        await navigator.clipboard.writeText(image.src);
+        await navigator.clipboard.writeText(new URL(image.src, window.location.href).href);
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
     };

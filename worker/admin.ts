@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { fetchService, photoUrl, type ServiceEnv } from "./services";
 
 export const ADMIN_PATH = "/api/admin/";
 const IMAGES_PATH = `${ADMIN_PATH}images`;
@@ -9,7 +10,7 @@ const MAX_STACK_NAME_LENGTH = 60;
 const DEV_GALLERIES = new Set(["localhost", "127.0.0.1", "[::1]", "staging.image-gallery.goncalo2k.com"]);
 
 // Set with `wrangler secret put`, so they are missing from the generated Env.
-export type AdminEnv = Env & {
+export type AdminEnv = ServiceEnv & {
 	ACCESS_AUD?: string;
 	ADMIN_EMAIL?: string;
 	GALLERY_WRITE_KEY?: string;
@@ -73,10 +74,10 @@ async function authorize(request: Request, env: AdminEnv): Promise<Response | un
 	return undefined;
 }
 
-const toAdminImage = (base: string, image: GalleryImage): AdminImage => ({
+const toAdminImage = (env: AdminEnv, base: string, image: GalleryImage): AdminImage => ({
 	id: image.id,
 	// The gallery refuses hidden photos to the public, so the backoffice loads those through this worker.
-	src: image.hidden ? `${IMAGES_PATH}/${image.id}/file` : `${base}/images/${encodeURIComponent(image.id)}`,
+	src: image.hidden ? `${IMAGES_PATH}/${image.id}/file` : photoUrl(env, base, image.id),
 	name: image.name ?? "",
 	description: (image.description ?? "").trim(),
 	createdAt: image.createdAt,
@@ -84,15 +85,15 @@ const toAdminImage = (base: string, image: GalleryImage): AdminImage => ({
 	stack: image.stack,
 });
 
-async function listImages(base: string, authorization: string): Promise<Response> {
+async function listImages(env: AdminEnv, base: string, authorization: string): Promise<Response> {
 	const images: AdminImage[] = [];
 	for (;;) {
-		const upstream = await fetch(`${base}/images?limit=${PAGE_SIZE}&offset=${images.length}`, {
+		const upstream = await fetchService(env, `${base}/images?limit=${PAGE_SIZE}&offset=${images.length}`, {
 			headers: { accept: "application/json", authorization },
 		});
 		if (!upstream.ok) return fail(502, `The gallery answered with status ${upstream.status}`);
 		const { data = [], total = 0 } = (await upstream.json()) as { data?: GalleryImage[]; total?: number };
-		images.push(...data.map((image) => toAdminImage(base, image)));
+		images.push(...data.map((image) => toAdminImage(env, base, image)));
 		if (data.length === 0 || images.length >= total) return ok({ images });
 	}
 }
@@ -122,9 +123,9 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 		if (!env.GALLERY_WRITE_KEY) return fail(503, "GALLERY_WRITE_KEY is not set");
 		const authorization = `Bearer ${env.GALLERY_WRITE_KEY}`;
 
-		if (request.method === "GET" && isCollection) return await listImages(base, authorization);
+		if (request.method === "GET" && isCollection) return await listImages(env, base, authorization);
 		if (request.method === "GET" && file) {
-			const upstream = await fetch(`${base}/images/${id}`, { headers: { authorization } });
+			const upstream = await fetchService(env, `${base}/images/${id}`, { headers: { authorization } });
 			if (!upstream.ok) return await galleryError(upstream, "The photo could not be loaded");
 			return new Response(upstream.body, {
 				headers: {
@@ -145,7 +146,7 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 		}
 
 		if (request.method === "POST" && isCollection) {
-			const upstream = await fetch(`${base}/images`, {
+			const upstream = await fetchService(env, `${base}/images`, {
 				method: "POST",
 				headers: { authorization, "content-type": request.headers.get("content-type") ?? "" },
 				body: request.body,
@@ -155,7 +156,7 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 			if (upstream.status === 200) return fail(409, "A photo with this name already exists");
 			const { data } = (await upstream.json()) as { data: GalleryImage };
 			await onChange();
-			return ok({ image: toAdminImage(base, data) }, 201);
+			return ok({ image: toAdminImage(env, base, data) }, 201);
 		}
 
 		if (request.method === "PATCH" && id) {
@@ -177,7 +178,7 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 				}
 				changes.stack = stack;
 			}
-			const upstream = await fetch(`${base}/images/${id}`, {
+			const upstream = await fetchService(env, `${base}/images/${id}`, {
 				method: "PATCH",
 				headers: { authorization, "content-type": "application/json" },
 				body: JSON.stringify(changes),
@@ -185,11 +186,11 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 			if (!upstream.ok) return await galleryError(upstream, "The gallery could not save this change");
 			const { data } = (await upstream.json()) as { data: GalleryImage };
 			await onChange();
-			return ok({ image: toAdminImage(base, data) });
+			return ok({ image: toAdminImage(env, base, data) });
 		}
 
 		if (request.method === "DELETE" && id) {
-			const upstream = await fetch(`${base}/images/${id}`, { method: "DELETE", headers: { authorization } });
+			const upstream = await fetchService(env, `${base}/images/${id}`, { method: "DELETE", headers: { authorization } });
 			// Already gone counts as deleted, so a retry after a dropped connection still succeeds.
 			if (!upstream.ok && upstream.status !== 404) return await galleryError(upstream, "The delete failed");
 			await onChange();
