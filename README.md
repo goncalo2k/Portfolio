@@ -46,7 +46,7 @@ Both URLs are plain `vars` in `wrangler.jsonc`. Never put the provider's admin t
 
 ## Backoffice
 
-`/admin` uploads photos, edits their descriptions, hides them from the site and deletes them, one or many at a time. A hidden photo is only visible in the backoffice: the public list leaves it out and its direct link answers 404. The public site stays a single page and does not link to it. Photos are redrawn in the browser before they upload (2560 px at most, JPEG), which removes their location data.
+`/admin` uploads photos, edits their descriptions, hides them from the site, groups them into stacks and deletes them, one or many at a time. A stack is a name that photos share: it appears in the Photos section once a visible photo has it, and goes away with the last one. A hidden photo is only visible in the backoffice: the public list leaves it out and its direct link answers 404. The public site stays a single page and does not link to it. Photos are redrawn in the browser before they upload (2560 px at most, JPEG), which removes their location data.
 
 The page calls `/api/admin/*` on the Worker, which checks the Cloudflare Access sign-in and then calls the image-gallery API with a key that never reaches the browser. Until all of the setup below is done, those endpoints refuse every request.
 

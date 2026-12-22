@@ -1,0 +1,49 @@
+.photo-stacks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 40px 32px;
+    margin: 0 0 40px;
+    padding: 0;
+    list-style: none;
+
+    &__open {
+        all: unset;
+        display: block;
+        width: 100%;
+        cursor: pointer;
+
+        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 8px; border-radius: 14px; }
+    }
+
+    // The prints underneath stick out at an angle, so the pile reads as a pile before the count does.
+    &__pile {
+        display: block;
+        position: relative;
+        margin: 10px 12px 18px;
+        aspect-ratio: 3 / 2;
+
+        img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border: 4px solid light-dark(#FFFFFF, #F4EEE9);
+            border-radius: 8px;
+            background: var(--line);
+            box-shadow: 0 2px 8px rgb(30 24 20 / 0.18);
+            transition: transform 0.3s ease;
+        }
+
+        img:nth-last-child(2) { transform: rotate(3deg); }
+        img:nth-last-child(3) { transform: rotate(-3.5deg); }
+    }
+
+    &__open:hover &__pile {
+        img:nth-last-child(2) { transform: rotate(5.5deg) translateX(6px); }
+        img:nth-last-child(3) { transform: rotate(-6deg) translateX(-6px); }
+    }
+
+    &__name { display: block; font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+    &__count { display: block; margin-top: 4px; font-size: 15px; color: var(--fog); }
+}

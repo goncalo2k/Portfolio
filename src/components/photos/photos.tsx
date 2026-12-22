@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { FiChevronLeft, FiChevronRight, FiX } from 'react-icons/fi';
 import usePhotos from '../../hooks/usePhotos';
 import type { Photo } from '../../hooks/usePhotos';
+import { groupStacks } from '../photo-stacks/group-stacks';
+import PhotoStacks from '../photo-stacks/photo-stacks';
 import './photos.scss';
 
 const GRID_COUNT = 9;
@@ -114,7 +116,8 @@ function useColumns(photos: Photo[]) {
     return columns;
 }
 
-function Library({ photos, onClose, onOpen }: {
+function Library({ title, photos, onClose, onOpen }: {
+    title: string;
     photos: Photo[];
     onClose: () => void;
     onOpen: (index: number) => void;
@@ -133,7 +136,7 @@ function Library({ photos, onClose, onOpen }: {
             className='photo-library'
             role='dialog'
             aria-modal='true'
-            aria-label='Photo library'
+            aria-label={title}
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
@@ -141,8 +144,8 @@ function Library({ photos, onClose, onOpen }: {
         >
             <header className='photo-library-header'>
                 <div>
-                    <span className='photo-library-title'>Photos</span>
-                    <span className='frame-label'>{photos.length} photos</span>
+                    <span className='photo-library-title'>{title}</span>
+                    <span className='frame-label'>{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</span>
                 </div>
                 <button type='button' className='round-button' aria-label='Close library' onClick={onClose}>
                     <FiX />
@@ -169,18 +172,25 @@ export default function Photos() {
     const { status, photos } = usePhotos();
     const [open, setOpen] = useState<number | null>(null);
     const [libraryOpen, setLibraryOpen] = useState(false);
+    const [stackName, setStackName] = useState<string | null>(null);
+
+    const stacks = groupStacks(photos);
+    // What the library and the enlarged photo page through: the open stack, or everything.
+    const browsing = stacks.find((stack) => stack.name === stackName)?.photos ?? photos;
 
     const close = useCallback(() => setOpen(null), []);
-    const closeLibrary = useCallback(() => setLibraryOpen(false), []);
+    const closeLibrary = useCallback(() => { setLibraryOpen(false); setStackName(null); }, []);
+    const openStack = (name: string) => { setStackName(name); setLibraryOpen(true); };
     const move = useCallback(
-        (delta: number) => setOpen((i) => (i === null ? i : (i + delta + photos.length) % photos.length)),
-        [photos.length],
+        (delta: number) => setOpen((i) => (i === null ? i : (i + delta + browsing.length) % browsing.length)),
+        [browsing.length],
     );
 
     // Nothing to show: leave the section out rather than render an empty grid.
     if (status === 'error' || (status === 'ready' && photos.length === 0)) return null;
 
-    const featured = photos.slice(0, GRID_COUNT);
+    // Stacked photos are represented by their stack.
+    const featured = photos.filter((photo) => !photo.stack).slice(0, GRID_COUNT);
 
     return (
         <section id='photos' className='section photos'>
@@ -189,17 +199,18 @@ export default function Photos() {
                     <h2>Photos</h2>
                     <p>Some frames from my film photography. Select one to see it larger.</p>
                 </div>
+                <PhotoStacks stacks={stacks} onOpen={openStack} />
                 <div className='photos__grid'>
                     {status === 'loading'
                         ? Array.from({ length: GRID_COUNT }, (_, i) => <div key={i} className='photos__frame photos__frame--skeleton' />)
-                        : featured.map((photo, i) => (
-                            <button key={photo.id} type='button' className='photos__frame' onClick={() => setOpen(i)}
+                        : featured.map((photo) => (
+                            <button key={photo.id} type='button' className='photos__frame' onClick={() => setOpen(photos.indexOf(photo))}
                                 aria-label={`Open photo: ${photo.alt}`}>
                                 <img src={photo.src} alt={photo.alt} loading='lazy' decoding='async' />
                             </button>
                         ))}
                 </div>
-                {status === 'ready' && photos.length > GRID_COUNT && (
+                {status === 'ready' && photos.length > featured.length && (
                     <button type='button' className='pill-button photos__all' onClick={() => setLibraryOpen(true)}>
                         Show all {photos.length} photos
                     </button>
@@ -209,11 +220,11 @@ export default function Photos() {
             {createPortal(
                 <>
                     <AnimatePresence>
-                        {libraryOpen && <Library photos={photos} onClose={closeLibrary} onOpen={setOpen} />}
+                        {libraryOpen && <Library title={stackName ?? 'Photos'} photos={browsing} onClose={closeLibrary} onOpen={setOpen} />}
                     </AnimatePresence>
                     <AnimatePresence>
-                        {open !== null && photos[open] && (
-                            <Lightbox photos={photos} index={open} onClose={close} onMove={move} />
+                        {open !== null && browsing[open] && (
+                            <Lightbox photos={browsing} index={open} onClose={close} onMove={move} />
                         )}
                     </AnimatePresence>
                 </>,
