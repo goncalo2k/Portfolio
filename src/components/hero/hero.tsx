@@ -31,7 +31,7 @@ export default function Hero() {
                         {current && (
                             <p className='hero__job'>
                                 <img src='/portrait.jpg' alt='Portrait of Gonçalo' width='48' height='48' />
-                                <span><b>{current.position}</b> at {current.company.split(' ')[0]}</span>
+                                <span><b>{current.position}</b> <span aria-hidden='true'>@</span><span className='visually-hidden'>at</span> {current.company.split(' ')[0]}</span>
                             </p>
                         )}
                     </div>
