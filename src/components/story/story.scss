@@ -64,6 +64,8 @@
 
         img:nth-last-child(2) { transform: translateY(12px) scale(0.965); transform-origin: bottom; }
         img:nth-last-child(3) { transform: translateY(24px) scale(0.93); transform-origin: bottom; }
+        // A stack of two has one photo underneath, which then takes up the whole edge.
+        img:first-child:nth-last-child(2) { transform: translateY(24px) scale(0.95); }
 
         &:hover img:last-child { transform: translateY(-3px); }
         &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: -3px; border-radius: 14px; }
