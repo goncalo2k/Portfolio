@@ -1,0 +1,37 @@
+export type AdminImage = {
+    id: string;
+    src: string;
+    name: string;
+    description: string;
+    createdAt?: string;
+};
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+    // Access answers an expired session with a redirect to its sign-in page, which fetch cannot follow.
+    const res = await fetch(`/api/admin/${path}`, { ...init, redirect: 'manual' });
+    if (res.type === 'opaqueredirect') throw new Error('Your session expired. Reload the page to sign in again.');
+    const body = await res.json().catch(() => ({})) as T & { error?: string };
+    if (!res.ok) throw new Error(body.error ?? `Something went wrong (${res.status})`);
+    return body;
+}
+
+export const listImages = () => call<{ images: AdminImage[] }>('images').then((body) => body.images);
+
+export function uploadImage(file: Blob, name: string, description: string) {
+    const form = new FormData();
+    form.set('file', file, name);
+    form.set('name', name);
+    if (description.trim()) form.set('description', description.trim());
+    return call<{ image: AdminImage }>('images', { method: 'POST', body: form }).then((body) => body.image);
+}
+
+export const updateDescription = (id: string, description: string) =>
+    call<{ image: AdminImage }>(`images/${id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ description }),
+    }).then((body) => body.image);
+
+export const deleteImage = (id: string) => call<{ id: string }>(`images/${id}`, { method: 'DELETE' });
+
+export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));

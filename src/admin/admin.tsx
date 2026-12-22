@@ -1,0 +1,191 @@
+import { useEffect, useRef, useState } from 'react';
+import { deleteImage, listImages, messageOf, updateDescription } from './api';
+import type { AdminImage } from './api';
+import Uploader from './uploader';
+import './admin.scss';
+
+const formatDate = (value?: string) => {
+    const date = value ? new Date(`${value.replace(' ', 'T')}Z`) : new Date();
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined, { dateStyle: 'medium' });
+};
+
+const photos = (count: number) => `${count} ${count === 1 ? 'photo' : 'photos'}`;
+
+function Card({ image, selected, onSelect, onChange }: {
+    image: AdminImage;
+    selected: boolean;
+    onSelect: () => void;
+    onChange: (image: AdminImage) => void;
+}) {
+    const [draft, setDraft] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const [copied, setCopied] = useState(false);
+
+    const save = async () => {
+        setSaving(true);
+        setError('');
+        try {
+            onChange(await updateDescription(image.id, draft ?? ''));
+            setDraft(null);
+        } catch (e) {
+            setError(messageOf(e));
+        }
+        setSaving(false);
+    };
+
+    const copy = async () => {
+        await navigator.clipboard.writeText(image.src);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+    };
+
+    return (
+        <li className={`card${selected ? ' card--selected' : ''}`}>
+            <label className='card__photo'>
+                <img src={image.src} alt={image.description} loading='lazy' decoding='async' />
+                <input type='checkbox' checked={selected} onChange={onSelect} aria-label={`Select ${image.name}`} />
+            </label>
+            {draft === null ? (
+                <p className='card__description'>{image.description}</p>
+            ) : (
+                <textarea rows={4} maxLength={1000} autoFocus aria-label={`Description of ${image.name}`}
+                    value={draft} disabled={saving} onChange={(e) => setDraft(e.target.value)} />
+            )}
+            {error && <span className='admin__error' role='alert'>{error}</span>}
+            <p className='card__meta'>
+                <span title={image.name}>{image.name}</span>
+                <span>Added {formatDate(image.createdAt)}</span>
+            </p>
+            <div className='card__actions'>
+                {draft === null ? (
+                    <>
+                        <button type='button' className='admin__link' onClick={() => setDraft(image.description)}>Edit description</button>
+                        <button type='button' className='admin__link' onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
+                    </>
+                ) : (
+                    <>
+                        <button type='button' className='admin__link' disabled={saving || !draft.trim()} onClick={save}>
+                            {saving ? 'Saving' : 'Save'}
+                        </button>
+                        <button type='button' className='admin__link' disabled={saving}
+                            onClick={() => { setDraft(null); setError(''); }}>Cancel</button>
+                    </>
+                )}
+            </div>
+        </li>
+    );
+}
+
+export default function Admin() {
+    const [images, setImages] = useState<AdminImage[] | null>(null);
+    const [error, setError] = useState('');
+    const [query, setQuery] = useState('');
+    const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+    const [deleteError, setDeleteError] = useState('');
+    const dialog = useRef<HTMLDialogElement>(null);
+
+    useEffect(() => {
+        listImages().then(setImages).catch((e) => setError(messageOf(e)));
+    }, []);
+
+    const needle = query.trim().toLowerCase();
+    const shown = (images ?? []).filter((image) =>
+        `${image.name} ${image.description}`.toLowerCase().includes(needle));
+    const allShownSelected = shown.length > 0 && shown.every((image) => selected.has(image.id));
+    const chosen = (images ?? []).filter((image) => selected.has(image.id));
+
+    const toggle = (ids: string[], on: boolean) => setSelected((current) => {
+        const next = new Set(current);
+        ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
+        return next;
+    });
+
+    // Searching clears the selection, so a delete never includes photos that are out of sight.
+    const search = (value: string) => { setQuery(value); setSelected(new Set()); };
+
+    const removeChosen = async () => {
+        dialog.current?.close();
+        setDeleteError('');
+        let failed = 0;
+        let reason = '';
+        for (const [i, image] of chosen.entries()) {
+            setProgress({ done: i, total: chosen.length });
+            try {
+                await deleteImage(image.id);
+                setImages((all) => all && all.filter((other) => other.id !== image.id));
+                toggle([image.id], false);
+            } catch (e) {
+                failed += 1;
+                reason = messageOf(e);
+            }
+        }
+        setProgress(null);
+        if (failed) setDeleteError(`${photos(failed)} could not be deleted. ${reason}`);
+    };
+
+    return (
+        <main className='admin wrap'>
+            <title>Manage photos</title>
+            <meta name='robots' content='noindex' />
+            <header className='admin__header'>
+                <h1>Manage photos</h1>
+                <a href='/'>View site</a>
+            </header>
+
+            {error && <p className='admin__error' role='alert'>{error}</p>}
+            {!error && images === null && <p className='admin__muted'>Loading photos</p>}
+
+            {images && (
+                <>
+                    <Uploader
+                        takenNames={images.map((image) => image.name)}
+                        onUploaded={(image) => setImages((all) => [image, ...(all ?? [])])}
+                    />
+
+                    <div className='admin__toolbar'>
+                        <input type='search' placeholder='Search by name or description' aria-label='Search photos'
+                            value={query} disabled={progress !== null} onChange={(e) => search(e.target.value)} />
+                        <label className='admin__all'>
+                            <input type='checkbox' checked={allShownSelected} disabled={shown.length === 0 || progress !== null}
+                                onChange={(e) => toggle(shown.map((image) => image.id), e.target.checked)} />
+                            Select all
+                        </label>
+                        <span className='admin__muted' aria-live='polite'>
+                            {progress
+                                ? `Deleting ${progress.done + 1} of ${progress.total}`
+                                : chosen.length > 0 ? `${chosen.length} of ${shown.length} selected` : photos(shown.length)}
+                        </span>
+                        <button type='button' className='pill-button admin__delete' disabled={chosen.length === 0 || progress !== null}
+                            onClick={() => dialog.current?.showModal()}>
+                            Delete
+                        </button>
+                    </div>
+                    {deleteError && <p className='admin__error' role='alert'>{deleteError}</p>}
+
+                    {shown.length === 0
+                        ? <p className='admin__muted'>{needle ? 'No photos match this search.' : 'There are no photos yet.'}</p>
+                        : (
+                            <ul className='admin__grid'>
+                                {shown.map((image) => (
+                                    <Card key={image.id} image={image} selected={selected.has(image.id)}
+                                        onSelect={() => progress === null && toggle([image.id], !selected.has(image.id))}
+                                        onChange={(next) => setImages((all) => all && all.map((other) => (other.id === next.id ? next : other)))} />
+                                ))}
+                            </ul>
+                        )}
+                </>
+            )}
+
+            <dialog ref={dialog} className='admin__dialog' aria-labelledby='delete-title'>
+                <h2 id='delete-title'>Delete {photos(chosen.length)}?</h2>
+                <p>They disappear from the site and cannot be recovered.</p>
+                <div>
+                    <button type='button' className='admin__link' autoFocus onClick={() => dialog.current?.close()}>Cancel</button>
+                    <button type='button' className='pill-button admin__delete' onClick={removeChosen}>Delete {photos(chosen.length)}</button>
+                </div>
+            </dialog>
+        </main>
+    );
+}

@@ -8,6 +8,7 @@ declare namespace Cloudflare {
 	interface Env {
 		IMAGE_GALLERY_URL: string;
 		SPOTIFY_PROVIDER_URL: string;
+		ACCESS_TEAM_DOMAIN: string;
 	}
 }
 interface Env extends Cloudflare.Env {}

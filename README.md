@@ -37,12 +37,27 @@ The project uses pnpm by default. If you prefer npm or yarn, delete the existing
 
 ## Worker APIs
 
-The Worker serves two read-only endpoints that the page polls. Both call upstream services server-side and cache briefly at the edge, so the browser never needs CORS access or tokens.
+The Worker serves two public, read-only endpoints that the page polls. Both call upstream services server-side and cache briefly at the edge, so the browser never needs CORS access or tokens.
 
 - `GET /api/photos`: every photo from the image-gallery API (`IMAGE_GALLERY_URL`), cached for 5 minutes.
 - `GET /api/spotify/now-playing`: the current Spotify track from the provider's public `/spotify/currently-playing` (`SPOTIFY_PROVIDER_URL`), normalised to `{ status: "playing" | "paused" | "idle" | "offline", ... }` and cached for 15 seconds.
 
 Both URLs are plain `vars` in `wrangler.jsonc`. Never put the provider's admin token in a `VITE_` variable: those are built into the public bundle.
+
+## Backoffice
+
+`/admin` uploads photos, edits their descriptions and deletes them, one or many at a time. The public site stays a single page and does not link to it. Photos are redrawn in the browser before they upload (2560 px at most, JPEG), which removes their location data.
+
+The page calls `/api/admin/*` on the Worker, which checks the Cloudflare Access sign-in and then calls the image-gallery API with a key that never reaches the browser. Until all of the setup below is done, those endpoints refuse every request.
+
+1. In Cloudflare Zero Trust, create one self-hosted Access application with two destinations, `goncalo2k.com/admin` and `goncalo2k.com/api/admin`, and one Allow policy for your email.
+2. In this repo, set the three secrets with `npx wrangler secret put <name>`:
+   - `ACCESS_AUD`: the application's Audience (AUD) tag.
+   - `ADMIN_EMAIL`: the only email that may manage photos.
+   - `GALLERY_WRITE_KEY`: a long random string, such as the output of `openssl rand -hex 32`.
+3. In the image-gallery repo, set `WRITE_API_KEY` to the same random string.
+
+Local dev has no sign-in, and refuses changes while it points at the live gallery. To try the backoffice, copy `.dev.vars.example` to `.dev.vars` and run image-gallery locally on port 8787.
 
 ## Project Layout
 

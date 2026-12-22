@@ -1,3 +1,5 @@
+import { ADMIN_PATH, handleAdmin, type AdminEnv } from "./admin";
+
 const PHOTOS_PATH = "/api/photos";
 const NOW_PLAYING_PATH = "/api/spotify/now-playing";
 const NOW_PLAYING_TTL = 15;
@@ -163,9 +165,14 @@ export default {
 		if (url.pathname === NOW_PLAYING_PATH && request.method === "GET") {
 			return nowPlaying(request, env, ctx);
 		}
+		if (url.pathname.startsWith(ADMIN_PATH)) {
+			// Drop the cached public list, so a change shows on the site without waiting for it to expire.
+			const publicList = new Request(new URL(PHOTOS_PATH, request.url).toString());
+			return handleAdmin(request, env, () => caches.default.delete(publicList).catch(() => false));
+		}
 		if (url.pathname.startsWith("/api/")) {
 			return Response.json({ error: "not found" }, { status: 404 });
 		}
 		return new Response(null, { status: 404 });
 	},
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<AdminEnv>;
