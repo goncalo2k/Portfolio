@@ -1,4 +1,2 @@
-# Local backoffice. Run the image-gallery worker locally first; changes are refused
-# while this points at the live gallery.
-IMAGE_GALLERY_URL=http://localhost:8787
-GALLERY_WRITE_KEY=local
+# Local dev uses the staging gallery. Never put the live gallery's key here.
+GALLERY_WRITE_KEY=

@@ -5,7 +5,8 @@ const IMAGES_PATH = `${ADMIN_PATH}images`;
 const PAGE_SIZE = 100;
 const MAX_DESCRIPTION_LENGTH = 1000;
 const MAX_STACK_NAME_LENGTH = 60;
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+// The only galleries local dev may change. The live one is left out on purpose.
+const DEV_GALLERIES = new Set(["localhost", "127.0.0.1", "[::1]", "staging.image-gallery.goncalo2k.com"]);
 
 // Set with `wrangler secret put`, so they are missing from the generated Env.
 export type AdminEnv = Env & {
@@ -139,7 +140,7 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 		// The Access cookie travels with requests other sites start, so only accept our own pages.
 		if (request.headers.get("origin") !== url.origin) return fail(403, "Cross-site request blocked");
 
-		if (import.meta.env.DEV && !LOCAL_HOSTS.has(new URL(base).hostname)) {
+		if (import.meta.env.DEV && !DEV_GALLERIES.has(new URL(base).hostname)) {
 			return fail(403, "Local dev is pointed at the live gallery, so changes are off. See the README.");
 		}
 
