@@ -12,7 +12,7 @@ export const projects: Project[] = [
         image: LuGithub,
         description:
             "A GitHub analytics dashboard that summarises repository activity and contributor stats.",
-        technologies: ['Next.js', 'NestJS', 'Redis', 'Github API', 'JWT-based Authentication', 'Cloudflare Workers', 'Render']
+        technologies: ['Next.js', 'NestJS', 'Redis', 'GitHub API', 'JWT-based Authentication', 'Cloudflare Workers', 'Render']
     },
     {
         id: "portofolio",
@@ -21,7 +21,7 @@ export const projects: Project[] = [
         codeUrl: "https://github.com/goncalo2k/Portfolio",
         image: GiSteampunkGoggles,
         description:
-            "This page: a 3D Canon AT-1 intro, live Spotify status and my film photos.",
+            "This page: a 3D camera intro, live Spotify status and my film photos.",
         technologies: ['React', 'react-three-fiber', 'Vite', 'Sass', 'Spotify API', 'Cloudflare Workers']
     },
     {

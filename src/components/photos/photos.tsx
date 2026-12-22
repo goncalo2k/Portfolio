@@ -187,7 +187,7 @@ export default function Photos() {
             <div className='wrap'>
                 <div className='section-head'>
                     <h2>Photos</h2>
-                    <p>I shoot film on a Canon AT-1. A few frames from recent rolls; select one to see it larger.</p>
+                    <p>Some frames from my film photography. Select one to see it larger.</p>
                 </div>
                 <div className='photos__grid'>
                     {status === 'loading'

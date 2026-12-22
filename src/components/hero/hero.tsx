@@ -23,7 +23,7 @@ export default function Hero() {
                         <p>
                             Software engineer in Lisbon. I work on the MineSpans platform at McKinsey; before that
                             I built banking and insurance products at Deloitte. In my spare time I build side
-                            projects on Cloudflare and shoot film on a Canon AT-1.
+                            projects on Cloudflare and shoot film.
                         </p>
                     </div>
                     <aside className='hero__panel' aria-label='Right now'>

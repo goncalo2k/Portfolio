@@ -37,7 +37,7 @@ export const experienceData: Experience[] = [
             'Responsible for refactoring legacy architectures into re-usable, updated software pieces.',
             'Certified as an AWS Cloud Practitioner.'
         ],
-        technologies: ['Angular', 'React', 'Typescript', 'Javascript', 'Java Spring Boot', 'Node.js', 'NestJS', 'Kafka', 'MongoDB', 'PostgreSQL', 'AWS DynamoDB', 'Jest', 'Playwright'],
+        technologies: ['Angular', 'React', 'TypeScript', 'JavaScript', 'Java', 'Spring Boot', 'Node.js', 'NestJS', 'Kafka', 'MongoDB', 'PostgreSQL', 'AWS DynamoDB', 'Jest', 'Playwright'],
         skills: ['Team management', 'Mentoring', 'Client work', 'Requirements gathering', 'Backlog management']
     },
     {
@@ -55,7 +55,7 @@ export const experienceData: Experience[] = [
             'Responsible for the development of integrations with external services, such as Salesforce.',
             'Responsible for the database migration of the project, and for the technology shift performed regarding the databases.'
         ],
-        technologies: ['Flutter', 'Typescript', 'Javascript', 'Node.js', 'AWS DynamoDB', 'MongoDB', 'Salesforce']
+        technologies: ['Flutter', 'TypeScript', 'JavaScript', 'Node.js', 'AWS DynamoDB', 'MongoDB', 'Salesforce']
     },
     {
         id: 'exp-3',
