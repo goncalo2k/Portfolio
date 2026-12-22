@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { FiChevronDown, FiChevronUp } from 'react-icons/fi';
 import type { Photo } from '../../hooks/usePhotos';
@@ -18,10 +18,12 @@ function rest(place: number, count: number) {
  * A moment's stack, as a pile of photos. Going to the next one, the front photo drops down and tucks in at the back
  * while the one underneath comes up in front of it. Going back plays the same thing in reverse.
  */
-export default function StoryPile({ photos, onOpen }: {
+export default function StoryPile({ photos, onOpen, onFront }: {
     photos: Photo[];
     /** Opens the lightbox on the photo at this index of the stack. */
     onOpen: (index: number) => void;
+    /** Called with the index of the photo that is now in front. */
+    onFront: (index: number) => void;
 }) {
     const cover = useRef<HTMLButtonElement>(null);
     const cards = useRef(new Map<number, HTMLElement>());
@@ -38,6 +40,7 @@ export default function StoryPile({ photos, onOpen }: {
         cards.current.get(index)?.style.setProperty('translate', y ? `0 ${y}px` : 'none');
     }, [index]);
     useVerticalDrag(cover, onDrag, flip);
+    useEffect(() => { onFront(index); }, [index, onFront]);
 
     useLayoutEffect(() => {
         const { index, step, from } = shown;

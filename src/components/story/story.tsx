@@ -30,6 +30,41 @@ function nearestMoment(list: HTMLElement) {
     return best;
 }
 
+function Moment({ moment, photos, onOpen }: {
+    moment: StoryMoment;
+    photos: Photo[];
+    onOpen: (photos: Photo[], index: number) => void;
+}) {
+    const [front, setFront] = useState(0);
+    const own = momentPhotos(moment, photos);
+    const textFor = (photo?: Photo) => (photo && moment.captions?.[photo.id]) ?? moment.text;
+    const shown = textFor(own[front]);
+    // Every text the stack can show takes up its space, so flipping never moves the page.
+    const texts = Array.from(new Set([shown, ...own.map(textFor)]));
+
+    return (
+        <li className='story__moment'>
+            {/* A stack opens on its own photos, a single photo opens among all of them. */}
+            {own.length > 1 ? (
+                <StoryPile photos={own} onOpen={(at) => onOpen(own, at)} onFront={setFront} />
+            ) : own.length === 1 ? (
+                <button type='button' className='story__photo'
+                    onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); onOpen(photos, photos.indexOf(own[0])); }}
+                    aria-label={`Open photo: ${own[0].alt}`}>
+                    <img src={own[0].src} alt={own[0].alt} loading='lazy' decoding='async' />
+                </button>
+            ) : (
+                <div className='story__photo story__photo--missing' aria-hidden='true' />
+            )}
+            {moment.when && <p className='story__when'>{moment.when}</p>}
+            <h3 className='story__title'>{moment.title}</h3>
+            <div className='story__texts'>
+                {texts.map((text) => <p key={text} className='story__text' data-shown={text === shown}>{text}</p>)}
+            </div>
+        </li>
+    );
+}
+
 export default function Story({ moments, photos, onOpen }: {
     moments: StoryMoment[];
     photos: Photo[];
@@ -91,28 +126,7 @@ export default function Story({ moments, photos, onOpen }: {
                 </div>
             )}
             <ol ref={scroller} className='story__track' tabIndex={0} aria-label='Photo story' onKeyDown={onKey}>
-                {moments.map((moment, i) => {
-                    const [photo, ...behind] = momentPhotos(moment, photos);
-                    return (
-                        <li key={moment.id} className='story__moment' data-index={i}>
-                            {/* A stack opens on its own photos, a single photo opens among all of them. */}
-                            {photo && behind.length > 0 ? (
-                                <StoryPile photos={[photo, ...behind]} onOpen={(at) => onOpen([photo, ...behind], at)} />
-                            ) : photo ? (
-                                <button type='button' className='story__photo'
-                                    onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); onOpen(photos, photos.indexOf(photo)); }}
-                                    aria-label={`Open photo: ${photo.alt}`}>
-                                    <img src={photo.src} alt={photo.alt} loading='lazy' decoding='async' />
-                                </button>
-                            ) : (
-                                <div className='story__photo story__photo--missing' aria-hidden='true' />
-                            )}
-                            {moment.when && <p className='story__when'>{moment.when}</p>}
-                            <h3 className='story__title'>{moment.title}</h3>
-                            <p className='story__text'>{moment.text}</p>
-                        </li>
-                    );
-                })}
+                {moments.map((moment) => <Moment key={moment.id} moment={moment} photos={photos} onOpen={onOpen} />)}
             </ol>
         </div>
     );

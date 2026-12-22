@@ -142,7 +142,17 @@
 
     &__title { margin-top: 8px; font-size: 24px; font-weight: 700; line-height: 1.2; }
 
-    &__text { margin: 8px 0 0; font-size: 17px; max-width: 52ch; }
+    &__texts { display: grid; margin-top: 8px; }
+
+    &__text {
+        grid-area: 1 / 1;
+        margin: 0;
+        font-size: 17px;
+        max-width: 52ch;
+        transition: opacity 0.25s ease;
+
+        &[data-shown='false'] { visibility: hidden; opacity: 0; }
+    }
 
     &__nav { display: flex; align-items: center; margin-bottom: var(--bar-gap); }
 
