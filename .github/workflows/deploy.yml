@@ -19,6 +19,7 @@ jobs:
 
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
 
       - name: Build & Deploy Worker
         uses: cloudflare/wrangler-action@v3
