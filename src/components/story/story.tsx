@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import type { Photo } from '../../hooks/usePhotos';
 import type { StoryMoment } from '../../data/story';
+import { formatDetails } from '../../utils/photo-details';
 import { inStackOrder } from '../../utils/stack-order';
 import StoryPile from './story-pile';
 import { useDragScroll } from './use-drag-scroll';
@@ -40,6 +41,7 @@ function Moment({ moment, photos, onOpen }: {
 }) {
     const [front, setFront] = useState(0);
     const own = momentPhotos(moment, photos);
+    const details = own.map(formatDetails);
     const textFor = (photo?: Photo) => (photo && moment.captions?.[photo.id]) ?? moment.text;
     const shown = textFor(own[front]);
     // Every text the stack can show takes up its space, so flipping never moves the page.
@@ -59,6 +61,8 @@ function Moment({ moment, photos, onOpen }: {
             <div className='story__texts'>
                 {texts.map((text) => <p key={text} className='story__text' data-shown={text === shown}>{text}</p>)}
             </div>
+            {/* Keeps its line while a photo without a date or place is in front, so flipping never moves the page. */}
+            {details.some(Boolean) && <p className='story__details'>{details[front] || '\u00a0'}</p>}
         </li>
     );
 }

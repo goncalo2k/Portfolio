@@ -26,6 +26,8 @@ type GalleryImage = {
 	stack?: string;
 	stackPosition?: number;
 	rotation?: number;
+	takenOn?: string;
+	location?: string;
 };
 
 export type AdminImage = {
@@ -38,6 +40,8 @@ export type AdminImage = {
 	stack?: string;
 	stackPosition?: number;
 	rotation?: number;
+	takenOn?: string;
+	location?: string;
 };
 
 const fail = (status: number, error: string) =>
@@ -89,6 +93,8 @@ const toAdminImage = (env: AdminEnv, base: string, image: GalleryImage): AdminIm
 	stack: image.stack,
 	stackPosition: image.stackPosition,
 	rotation: image.rotation ?? 0,
+	takenOn: image.takenOn,
+	location: image.location,
 });
 
 async function listImages(env: AdminEnv, base: string, authorization: string): Promise<Response> {
@@ -178,8 +184,8 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 		}
 
 		if (request.method === "PATCH" && id) {
-			const body = (await request.json().catch(() => ({}))) as { description?: unknown; hidden?: unknown; stack?: unknown; rotation?: unknown };
-			const changes: { description?: string; hidden?: boolean; stack?: string | null; rotation?: number } = {};
+			const body = (await request.json().catch(() => ({}))) as { description?: unknown; hidden?: unknown; stack?: unknown; rotation?: unknown; takenOn?: unknown; location?: unknown };
+			const changes: { description?: string; hidden?: boolean; stack?: string | null; rotation?: number; takenOn?: unknown; location?: unknown } = {};
 			if (body.description !== undefined) {
 				const description = typeof body.description === "string" ? body.description.trim() : "";
 				if (!description || description.length > MAX_DESCRIPTION_LENGTH) {
@@ -188,6 +194,9 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 				changes.description = description;
 			}
 			if (typeof body.hidden === "boolean") changes.hidden = body.hidden;
+			// The gallery checks these two, and its message is passed on.
+			if (body.takenOn !== undefined) changes.takenOn = body.takenOn;
+			if (body.location !== undefined) changes.location = body.location;
 			if (body.rotation !== undefined) {
 				if (![0, 90, 180, 270].includes(body.rotation as number)) return fail(400, "A photo can only turn in steps of 90 degrees");
 				changes.rotation = body.rotation as number;

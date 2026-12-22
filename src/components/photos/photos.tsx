@@ -5,19 +5,12 @@ import type { PanInfo } from 'motion/react';
 import { FiChevronLeft, FiChevronRight, FiX } from 'react-icons/fi';
 import usePhotos from '../../hooks/usePhotos';
 import type { Photo } from '../../hooks/usePhotos';
+import { formatDetails } from '../../utils/photo-details';
 import Story from '../story/story';
 import { useStory } from '../story/use-story';
 import './photos.scss';
 
 const frameLabel = (i: number) => `${i + 1}`;
-
-const formatDate = (iso?: string) => {
-    if (!iso) return undefined;
-    const date = new Date(iso.replace(' ', 'T') + (iso.endsWith('Z') ? '' : 'Z'));
-    return Number.isNaN(date.getTime())
-        ? undefined
-        : date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-};
 
 // Overlays can stack (library, then a photo on top), so count scroll locks instead of toggling.
 let scrollLocks = 0;
@@ -126,7 +119,7 @@ function Lightbox({ photos, index, onClose, onMove }: {
                 <figcaption>
                     <span className='frame-label'>{frameLabel(index)}</span>
                     <span className='caption'>{photo.alt}</span>
-                    {formatDate(photo.takenAt) && <span className='date'>{formatDate(photo.takenAt)}</span>}
+                    {formatDetails(photo) && <span className='date'>{formatDetails(photo)}</span>}
                 </figcaption>
             </figure>
             {photos.length > 1 && (
