@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
+import type { PanInfo } from 'motion/react';
 import { FiChevronLeft, FiChevronRight, FiX } from 'react-icons/fi';
 import usePhotos from '../../hooks/usePhotos';
 import type { Photo } from '../../hooks/usePhotos';
@@ -33,6 +34,14 @@ function useScrollLock() {
     }, []);
 }
 
+// How far a swipe on the enlarged photo has to go to change photo, and how closely the photo follows it.
+const SWIPE_DISTANCE = 50;
+const SWIPE_FOLLOW = 0.4;
+
+const isSideways = ({ offset }: PanInfo) => Math.abs(offset.x) > Math.abs(offset.y);
+// While pinch-zoomed, a sideways drag is for looking around the photo.
+const isZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
+
 function Lightbox({ photos, index, onClose, onMove }: {
     photos: Photo[];
     index: number;
@@ -41,6 +50,24 @@ function Lightbox({ photos, index, onClose, onMove }: {
 }) {
     const photo = photos[index];
     useScrollLock();
+    const x = useMotionValue(0);
+    const swiped = useRef(false);
+
+    const trackSwipe = (info: PanInfo) => {
+        if (Math.hypot(info.offset.x, info.offset.y) > 6) swiped.current = true;
+    };
+    const onPan = (_: PointerEvent, info: PanInfo) => {
+        trackSwipe(info);
+        if (photos.length > 1 && !isZoomed()) x.set(isSideways(info) ? info.offset.x * SWIPE_FOLLOW : 0);
+    };
+    const onPanEnd = (e: PointerEvent, info: PanInfo) => {
+        trackSwipe(info);
+        const change = e.type !== 'pointercancel' && photos.length > 1 && !isZoomed()
+            && isSideways(info) && Math.abs(info.offset.x) > SWIPE_DISTANCE;
+        // On a change the photo fades out where it was let go, and the next one starts centred.
+        if (change) onMove(info.offset.x < 0 ? 1 : -1);
+        else animate(x, 0, { duration: 0.2, ease: 'easeOut' });
+    };
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -62,6 +89,13 @@ function Lightbox({ photos, index, onClose, onMove }: {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            onPan={onPan}
+            onPanEnd={onPanEnd}
+            onPointerDownCapture={() => { swiped.current = false; }}
+            onClickCapture={(e) => {
+                // The click at the end of a swipe must not close the photo. Keyboard clicks have detail 0.
+                if (swiped.current && e.detail > 0) e.stopPropagation();
+            }}
             onClick={onClose}
         >
             <button type='button' className='round-button close' aria-label='Close' onClick={onClose}>
@@ -74,11 +108,13 @@ function Lightbox({ photos, index, onClose, onMove }: {
                 </button>
             )}
             <figure className='lightbox-figure' onClick={(e) => e.stopPropagation()}>
-                <AnimatePresence mode='wait'>
+                <AnimatePresence mode='wait' onExitComplete={() => x.set(0)}>
                     <motion.img
                         key={photo.id}
                         src={photo.src}
                         alt={photo.alt}
+                        draggable={false}
+                        style={{ x }}
                         initial={{ opacity: 0, scale: 0.98 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0 }}

@@ -93,6 +93,9 @@
     gap: 16px;
     padding: 32px;
     background: #1E1814F2;
+    // Sideways swipes change photo, so the browser only handles vertical ones and pinching.
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
 
     .lightbox-figure {
         margin: 0;
