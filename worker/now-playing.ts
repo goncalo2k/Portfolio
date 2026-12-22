@@ -1,3 +1,5 @@
+import { fetchService, type ServiceEnv } from "./services";
+
 export type NowPlaying = { fetchedAt: number } & (
 	| { status: "offline" }
 	| { status: "idle" }
@@ -56,11 +58,11 @@ function toNowPlaying(raw: SpotifyCurrentlyPlaying): NowPlaying {
 	};
 }
 
-export async function fetchNowPlaying(env: Env): Promise<NowPlaying> {
+export async function fetchNowPlaying(env: ServiceEnv): Promise<NowPlaying> {
 	const base = providerUrl(env);
 	if (base) {
 		try {
-			const upstream = await fetch(`${base}/spotify/currently-playing`, { headers: { accept: "application/json" } });
+			const upstream = await fetchService(env, `${base}/spotify/currently-playing`, { headers: { accept: "application/json" } });
 			if (upstream.ok) return toNowPlaying((await upstream.json()) as SpotifyCurrentlyPlaying);
 			console.warn(`[spotify] provider status ${upstream.status}: ${(await upstream.text()).slice(0, 200)}`);
 		} catch (error) {

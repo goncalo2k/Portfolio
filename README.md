@@ -63,7 +63,9 @@ The page calls `/api/admin/*` on the Worker, which checks the Cloudflare Access 
 
 The staging site (`staging.goncalo2k.com`) uses the staging gallery, which has its own database, photo storage and key. A separate Access application covers the whole staging site with the same single email, and its Worker, `portfolio-staging`, has its own copy of the three secrets. A second one lets `/api/spotify/webhook` through without a sign-in, because the provider calls it and the Worker checks its signature.
 
-Local dev uses the staging services too, and refuses to change the live gallery. It has no sign-in. To use the backoffice locally, copy `.dev.vars.example` to `.dev.vars` and fill in the staging gallery's key.
+The staging gallery and Spotify provider are closed as well. Each has an Access application that allows the same email and one service token. The staging Worker and local dev send that token when `ACCESS_CLIENT_ID` and `ACCESS_CLIENT_SECRET` are set, and then load photos through `/api/photos/<id>`, because a browser has no token. The live site has neither secret and calls its public services directly.
+
+Local dev uses the staging services too, and refuses to change the live gallery. It has no sign-in. To use the backoffice locally, copy `.dev.vars.example` to `.dev.vars` and fill in the staging gallery's key and the service token.
 
 ## Project Layout
 
