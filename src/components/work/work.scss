@@ -93,7 +93,7 @@
 
     > div {
         display: grid;
-        grid-template-columns: 10em minmax(0, 1fr);
+        grid-template-columns: 11em minmax(0, 1fr);
         gap: 12px;
 
         @media (max-width: 600px) { grid-template-columns: minmax(0, 1fr); gap: 0; }
