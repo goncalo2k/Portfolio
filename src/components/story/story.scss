@@ -61,7 +61,10 @@
         border-radius: 14px;
         background: var(--line);
         box-shadow: 0 0 0 3px var(--orange-tint);
-        transition: transform 0.44s ease, opacity 0.2s ease;
+        transition: transform 0.44s ease, opacity 0.2s ease, filter 0.44s ease;
+
+        // Quieter, so the photo in front stands out.
+        &[data-front='false'] { filter: brightness(0.62) saturate(0.8); }
     }
 
     // An invisible button over the front photo, which stays put while the photos move.
@@ -208,6 +211,11 @@
         // No room beside the photo, so the arrows go either side of the timeline.
         &__nav { gap: 4px; margin: 0 -14px 8px; }
         &__arrow { position: static; width: 44px; height: 44px; transform: none; font-size: 26px; }
+    }
+
+    // Tall enough on a phone for an upright photo to take up three quarters of the width.
+    @media (max-width: 600px) and (orientation: portrait) {
+        &__stage { aspect-ratio: 9 / 10; }
     }
 
     @media (prefers-reduced-motion: no-preference) {

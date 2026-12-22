@@ -15,15 +15,15 @@ function fit(ratio: number, stage: Size): Size {
     return { w, h: w / ratio };
 }
 
-const FRONT = 'translateY(0px) scale(1)';
+const FRONT = 'translateY(0px) scale(1) rotate(0deg)';
 
 // Where a photo rests, by how many places it is behind the front one. Anything past the third hides behind it.
-// Its lower edge sticks out under the front photo, and it is never wider, whatever their shapes.
+// Each keeps its own shape and nearly its full size, a little askew, like prints put down on a table: a wide photo
+// shows on both sides of an upright one, and any photo shows at least its lower edge.
 function rest(place: number, count: number, card: Size, front: Size) {
     if (place === 0) return FRONT;
-    const [drop, size] = count === 2 ? [24, 0.95] : place === 1 ? [12, 0.965] : [24, 0.93];
-    const scale = card.w ? Math.min(size, (size * front.w) / card.w) : size;
-    return `translateY(${drop + (front.h - scale * card.h) / 2}px) scale(${scale})`;
+    const [drop, scale, turn] = count === 2 ? [14, 0.95, 1] : place === 1 ? [8, 0.965, 1] : [14, 0.94, -1];
+    return `translateY(${Math.max(0, drop + (front.h - scale * card.h) / 2)}px) scale(${scale}) rotate(${turn}deg)`;
 }
 
 /**
@@ -101,13 +101,13 @@ export default function StoryPile({ photos, onOpen, onFront }: {
             return;
         }
 
-        const dragged = `translateY(${from}px) scale(1)`;
+        const dragged = `translateY(${from}px) scale(1) rotate(0deg)`;
         const back = rest(count - 1, count, lowerSize, upperSize);
         const next = rest(1, count, upperSize, lowerSize);
         // At the turn the lower photo is clear of the others, which is when it changes order with them. Two photos both
         // make way for each other. In a bigger pile the rest would show through, so there it goes right below the edge.
-        const below = `translateY(${height * (count === 2 ? 0.38 : 1.15)}px) scale(${count === 2 ? 0.72 : 0.93})`;
-        const above = count === 2 ? `translateY(${height * -0.38}px) scale(0.72)` : null;
+        const below = `translateY(${height * (count === 2 ? 0.38 : 1.15)}px) scale(${count === 2 ? 0.72 : 0.94}) rotate(0deg)`;
+        const above = count === 2 ? `translateY(${height * -0.38}px) scale(0.72) rotate(0deg)` : null;
         // In a bigger pile, most of the time goes to the part of the move that can be seen.
         const turn = count === 2 ? 0.5 : step > 0 ? 0.7 : 0.3;
         const move = (start: string, middle: string | null, end: string, z: [number, number]): Keyframe[] => [
@@ -148,7 +148,7 @@ export default function StoryPile({ photos, onOpen, onFront }: {
                     const size = sizeOf(i);
                     return (
                         <img key={photo.id} ref={(el) => { if (el) cards.current.set(i, el); else cards.current.delete(i); }}
-                            className='story__card' src={photo.src} alt='' loading='lazy' decoding='async'
+                            className='story__card' data-front={place === 0} src={photo.src} alt='' loading='lazy' decoding='async'
                             onLoad={(e) => {
                                 const { naturalWidth, naturalHeight } = e.currentTarget;
                                 if (naturalHeight) setRatios((r) => ({ ...r, [photo.id]: naturalWidth / naturalHeight }));
