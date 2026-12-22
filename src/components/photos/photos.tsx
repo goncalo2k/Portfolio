@@ -6,6 +6,8 @@ import usePhotos from '../../hooks/usePhotos';
 import type { Photo } from '../../hooks/usePhotos';
 import Story from '../story/story';
 import { useStory } from '../story/use-story';
+import { groupStacks } from '../photo-stacks/group-stacks';
+import PhotoStacks from '../photo-stacks/photo-stacks';
 import './photos.scss';
 
 const frameLabel = (i: number) => `${i + 1}`;
@@ -114,7 +116,8 @@ function useColumns(photos: Photo[]) {
     return columns;
 }
 
-function Library({ photos, onClose, onOpen }: {
+function Library({ title, photos, onClose, onOpen }: {
+    title: string;
     photos: Photo[];
     onClose: () => void;
     onOpen: (index: number) => void;
@@ -133,7 +136,7 @@ function Library({ photos, onClose, onOpen }: {
             className='photo-library'
             role='dialog'
             aria-modal='true'
-            aria-label='Photo library'
+            aria-label={title}
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
@@ -141,8 +144,8 @@ function Library({ photos, onClose, onOpen }: {
         >
             <header className='photo-library-header'>
                 <div>
-                    <span className='photo-library-title'>Photos</span>
-                    <span className='frame-label'>{photos.length} photos</span>
+                    <span className='photo-library-title'>{title}</span>
+                    <span className='frame-label'>{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</span>
                 </div>
                 <button type='button' className='round-button' aria-label='Close library' onClick={onClose}>
                     <FiX />
@@ -169,12 +172,18 @@ export default function Photos() {
     const { status, photos } = usePhotos();
     const [open, setOpen] = useState<number | null>(null);
     const [libraryOpen, setLibraryOpen] = useState(false);
+    const [stackName, setStackName] = useState<string | null>(null);
+
+    const stacks = groupStacks(photos);
+    // What the library and the enlarged photo page through: the open stack, or everything.
+    const browsing = stacks.find((stack) => stack.name === stackName)?.photos ?? photos;
 
     const close = useCallback(() => setOpen(null), []);
-    const closeLibrary = useCallback(() => setLibraryOpen(false), []);
+    const closeLibrary = useCallback(() => { setLibraryOpen(false); setStackName(null); }, []);
+    const openStack = (name: string) => { setStackName(name); setLibraryOpen(true); };
     const move = useCallback(
-        (delta: number) => setOpen((i) => (i === null ? i : (i + delta + photos.length) % photos.length)),
-        [photos.length],
+        (delta: number) => setOpen((i) => (i === null ? i : (i + delta + browsing.length) % browsing.length)),
+        [browsing.length],
     );
 
     const moments = useStory(photos);
@@ -192,6 +201,7 @@ export default function Photos() {
                 {status === 'loading'
                     ? <div className='photos__loading' aria-hidden='true' />
                     : <Story moments={moments} photos={photos} onOpen={setOpen} />}
+                <PhotoStacks stacks={stacks} onOpen={openStack} />
                 {status === 'ready' && (
                     <button type='button' className='pill-button photos__all' onClick={() => setLibraryOpen(true)}>
                         Show all {photos.length} photos
@@ -202,11 +212,11 @@ export default function Photos() {
             {createPortal(
                 <>
                     <AnimatePresence>
-                        {libraryOpen && <Library photos={photos} onClose={closeLibrary} onOpen={setOpen} />}
+                        {libraryOpen && <Library title={stackName ?? 'Photos'} photos={browsing} onClose={closeLibrary} onOpen={setOpen} />}
                     </AnimatePresence>
                     <AnimatePresence>
-                        {open !== null && photos[open] && (
-                            <Lightbox photos={photos} index={open} onClose={close} onMove={move} />
+                        {open !== null && browsing[open] && (
+                            <Lightbox photos={browsing} index={open} onClose={close} onMove={move} />
                         )}
                     </AnimatePresence>
                 </>,

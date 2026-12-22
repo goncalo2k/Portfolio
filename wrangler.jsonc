@@ -15,8 +15,23 @@
 	},
 	"vars": {
 		"IMAGE_GALLERY_URL": "https://image-gallery.goncalo2k.com",
-		"SPOTIFY_PROVIDER_URL": "https://api.goncalo2k.com"
+		"SPOTIFY_PROVIDER_URL": "https://api.goncalo2k.com",
+		"ACCESS_TEAM_DOMAIN": "https://goncalo2k03.cloudflareaccess.com"
 	},
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "NOW_PLAYING_HUB",
+				"class_name": "NowPlayingHub"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["NowPlayingHub"]
+		}
+	],
 	"routes": [
 		{
 			"pattern": "goncalo2k.com",
@@ -26,8 +41,17 @@
 	"env": {
 		"staging": {
 			"vars": {
-				"IMAGE_GALLERY_URL": "https://image-gallery.goncalo2k.com",
-				"SPOTIFY_PROVIDER_URL": "https://api.goncalo2k.com"
+				"IMAGE_GALLERY_URL": "https://staging.image-gallery.goncalo2k.com",
+				"SPOTIFY_PROVIDER_URL": "https://api-staging.goncalo2k.com",
+				"ACCESS_TEAM_DOMAIN": "https://goncalo2k03.cloudflareaccess.com"
+			},
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "NOW_PLAYING_HUB",
+						"class_name": "NowPlayingHub"
+					}
+				]
 			},
 			"routes": [
 				{

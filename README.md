@@ -37,12 +37,33 @@ The project uses pnpm by default. If you prefer npm or yarn, delete the existing
 
 ## Worker APIs
 
-The Worker serves two read-only endpoints that the page polls. Both call upstream services server-side and cache briefly at the edge, so the browser never needs CORS access or tokens.
+The Worker serves two public, read-only endpoints that the page polls, and pushes track changes in between. Both endpoints call upstream services server-side and cache briefly at the edge, so the browser never needs CORS access or tokens.
 
-- `GET /api/photos`: every photo from the image-gallery API (`IMAGE_GALLERY_URL`), cached for 5 minutes.
+- `GET /api/photos`: every visible photo from the image-gallery API (`IMAGE_GALLERY_URL`), cached for 5 minutes.
 - `GET /api/spotify/now-playing`: the current Spotify track from the provider's public `/spotify/currently-playing` (`SPOTIFY_PROVIDER_URL`), normalised to `{ status: "playing" | "paused" | "idle" | "offline", ... }` and cached for 15 seconds.
+- `GET /api/spotify/live`: a WebSocket that sends the same shape whenever the track changes, starts or stops. While a tab is open, the `NowPlayingHub` Durable Object asks the provider to check Spotify every 3 seconds.
+- `POST /api/spotify/webhook`: receives the provider's signed webhooks and passes them on to the open tabs.
+
+Live updates need the `SPOTIFY_WEBHOOK_SECRET` secret, with the same value as the provider's `WEBHOOK_SIGNING_SECRET`, and one webhook subscription on the provider for `https://goncalo2k.com/api/spotify/webhook` (see its README). Without the secret, `/live` answers 503 and the page only polls.
 
 Both URLs are plain `vars` in `wrangler.jsonc`. Never put the provider's admin token in a `VITE_` variable: those are built into the public bundle.
+
+## Backoffice
+
+`/admin` uploads photos, edits their descriptions, hides them from the site, groups them into stacks and deletes them, one or many at a time. A stack is a name that photos share: it appears in the Photos section once a visible photo has it, and goes away with the last one. A hidden photo is only visible in the backoffice: the public list leaves it out and its direct link answers 404. The public site stays a single page and does not link to it. Photos are redrawn in the browser before they upload (2560 px at most, JPEG), which removes their location data.
+
+The page calls `/api/admin/*` on the Worker, which checks the Cloudflare Access sign-in and then calls the image-gallery API with a key that never reaches the browser. Until all of the setup below is done, those endpoints refuse every request.
+
+1. In Cloudflare Zero Trust, create one self-hosted Access application with two destinations, `goncalo2k.com/admin` and `goncalo2k.com/api/admin`, and one Allow policy for your email.
+2. In this repo, set the three secrets with `npx wrangler secret put <name>`:
+   - `ACCESS_AUD`: the application's Audience (AUD) tag.
+   - `ADMIN_EMAIL`: the only email that may manage photos.
+   - `GALLERY_WRITE_KEY`: a long random string, such as the output of `openssl rand -hex 32`.
+3. In the image-gallery repo, set `WRITE_API_KEY` to the same random string.
+
+The staging site (`staging.goncalo2k.com`) uses the staging gallery, which has its own database and photo storage. Its Worker, `portfolio-staging`, needs its own copy of the three secrets, and `staging.goncalo2k.com/admin` and `staging.goncalo2k.com/api/admin` must be destinations of the Access application.
+
+Local dev has no sign-in, and refuses changes while it points at the live gallery. To try the backoffice, copy `.dev.vars.example` to `.dev.vars` and run image-gallery locally on port 8787.
 
 ## Project Layout
 

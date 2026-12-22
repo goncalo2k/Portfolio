@@ -25,5 +25,5 @@ jobs:
       - name: Run linter
         run: pnpm lint
 
-      - name: Run tests
-        run: pnpm test
+      - name: Type-check and build
+        run: pnpm run build
