@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { experienceData } from '../../data/experience';
 import { skillArea, skillAreas } from '../../data/skill-areas';
 import type { SkillArea } from '../../data/skill-areas';
@@ -39,17 +40,35 @@ function Stack({ tech, skills }: { tech: string[]; skills: string[] }) {
     );
 }
 
+// The company's logo on a white tile, or its first letter when there is no logo or it fails to load.
+function CompanyLogo({ company, src }: { company: string; src?: string }) {
+    const [failed, setFailed] = useState(false);
+    if (!src || failed) {
+        return <span className='job__logo job__logo--monogram' aria-hidden='true'>{company.charAt(0)}</span>;
+    }
+    return (
+        <span className='job__logo'>
+            <img src={src} alt='' width='28' height='28' onError={() => setFailed(true)} />
+        </span>
+    );
+}
+
 function Job({ job }: { job: Experience }) {
     const city = job.location.split(',')[0];
     return (
         <article className='job'>
             <div className='job__when'>{period(job)}</div>
             <div>
-                <h3 className='job__title'>
-                    {job.position}
-                    {job.current && <span className='job__now'>Now</span>}
-                </h3>
-                <p className='job__where'>{job.company}, {city}</p>
+                <div className='job__head'>
+                    <CompanyLogo company={job.company} src={job.companyLogoUrl} />
+                    <div>
+                        <h3 className='job__title'>
+                            {job.position}
+                            {job.current && <span className='job__now'>Now</span>}
+                        </h3>
+                        <p className='job__where'>{job.company}, {city}</p>
+                    </div>
+                </div>
                 <p className='job__summary'>{job.description}</p>
                 <ul className='job__did'>
                     {job.responsibilities.map((r) => <li key={r}>{tidy(r)}</li>)}

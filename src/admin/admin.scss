@@ -7,7 +7,7 @@
     ul { list-style: none; margin: 0; padding: 0; }
     button:disabled { opacity: 0.5; cursor: default; }
 
-    textarea, input[type='search'] {
+    textarea, input[type='search'], input[type='text'] {
         width: 100%;
         padding: 10px 12px;
         border: 1px solid var(--line);
@@ -107,8 +107,9 @@
         &::backdrop { background: rgb(0 0 0 / 0.5); }
 
         h2 { font-size: 24px; }
-        > div { display: flex; justify-content: flex-end; align-items: center; gap: 20px; margin-top: 24px; }
     }
+
+    &__dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px 20px; margin-top: 24px; }
 }
 
 .uploader {
@@ -145,7 +146,14 @@
         }
     }
 
-    &__submit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+    &__submit {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+
+        .admin__stack-input { flex: 0 1 240px; width: auto; }
+    }
 
     &__preview {
         width: 96px;
@@ -195,6 +203,8 @@
     }
 
     &--selected &__photo { outline: 3px solid var(--orange-strong); outline-offset: 2px; }
+
+    &__stack { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 600; }
 
     &__description { margin: 0; font-size: 15px; line-height: 1.45; }
 

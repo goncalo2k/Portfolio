@@ -8,6 +8,36 @@
     // Lines up with the first line of the role title (22px at line-height 1.2).
     &__when { color: var(--fog); font-size: 15px; line-height: 1.55; padding-top: 2px; }
 
+    &__head {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    // 40px tile; the title's first line (22px at 1.2) sits level with its top.
+    &__logo {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        padding: 6px;
+        border-radius: 10px;
+        background: #fff;
+        box-sizing: border-box;
+
+        img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+        // Orange rather than the tint, which is too dark behind ink text in dark mode.
+        &--monogram {
+            background: var(--orange);
+            color: var(--ink);
+            font-weight: 800;
+            font-size: 18px;
+            line-height: 1;
+        }
+    }
+
     &__title {
         font-size: 22px;
         font-weight: 700;

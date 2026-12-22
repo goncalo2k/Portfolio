@@ -4,6 +4,7 @@ export const ADMIN_PATH = "/api/admin/";
 const IMAGES_PATH = `${ADMIN_PATH}images`;
 const PAGE_SIZE = 100;
 const MAX_DESCRIPTION_LENGTH = 1000;
+const MAX_STACK_NAME_LENGTH = 60;
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 // Set with `wrangler secret put`, so they are missing from the generated Env.
@@ -20,6 +21,7 @@ type GalleryImage = {
 	contentType?: string;
 	createdAt?: string;
 	hidden?: boolean;
+	stack?: string;
 };
 
 export type AdminImage = {
@@ -29,6 +31,7 @@ export type AdminImage = {
 	description: string;
 	createdAt?: string;
 	hidden?: boolean;
+	stack?: string;
 };
 
 const fail = (status: number, error: string) =>
@@ -77,6 +80,7 @@ const toAdminImage = (base: string, image: GalleryImage): AdminImage => ({
 	description: (image.description ?? "").trim(),
 	createdAt: image.createdAt,
 	hidden: image.hidden ?? false,
+	stack: image.stack,
 });
 
 async function listImages(base: string, authorization: string): Promise<Response> {
@@ -154,8 +158,8 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 		}
 
 		if (request.method === "PATCH" && id) {
-			const body = (await request.json().catch(() => ({}))) as { description?: unknown; hidden?: unknown };
-			const changes: { description?: string; hidden?: boolean } = {};
+			const body = (await request.json().catch(() => ({}))) as { description?: unknown; hidden?: unknown; stack?: unknown };
+			const changes: { description?: string; hidden?: boolean; stack?: string | null } = {};
 			if (body.description !== undefined) {
 				const description = typeof body.description === "string" ? body.description.trim() : "";
 				if (!description || description.length > MAX_DESCRIPTION_LENGTH) {
@@ -164,6 +168,14 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 				changes.description = description;
 			}
 			if (typeof body.hidden === "boolean") changes.hidden = body.hidden;
+			if (body.stack === null) changes.stack = null;
+			else if (body.stack !== undefined) {
+				const stack = typeof body.stack === "string" ? body.stack.trim() : "";
+				if (!stack || stack.length > MAX_STACK_NAME_LENGTH) {
+					return fail(400, `Give the stack a name of 1 to ${MAX_STACK_NAME_LENGTH} characters`);
+				}
+				changes.stack = stack;
+			}
 			const upstream = await fetch(`${base}/images/${id}`, {
 				method: "PATCH",
 				headers: { authorization, "content-type": "application/json" },

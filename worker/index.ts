@@ -16,6 +16,7 @@ type GalleryImage = {
 	description?: string;
 	contentType?: string;
 	createdAt?: string;
+	stack?: string;
 };
 
 type GalleryList = { data?: GalleryImage[]; total?: number };
@@ -25,6 +26,7 @@ export type Photo = {
 	src: string;
 	alt: string;
 	takenAt?: string;
+	stack?: string;
 };
 
 // The gallery API is called from the worker, not the browser: no CORS setup needed,
@@ -69,6 +71,7 @@ async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Pr
 			src: `${base}/images/${encodeURIComponent(img.id!)}`,
 			alt: img.description || img.name || "Analog photograph",
 			takenAt: img.createdAt,
+			stack: img.stack,
 		}));
 
 	const response = Response.json(
