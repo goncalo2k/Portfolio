@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FaPause } from 'react-icons/fa6';
 import useNowPlaying from '../../hooks/useNowPlaying';
 import './now-playing.scss';
 
@@ -44,15 +45,18 @@ export default function NowPlaying() {
         <a className={`now-playing now-playing--${np.status}`} href={np.url} target='_blank' rel='noreferrer' aria-live='polite'>
             <div className='now-playing__top'>
                 <span className='now-playing__state'>
-                    <i aria-hidden='true' />
+                    {np.status === 'playing'
+                        ? <span className='now-playing__bars' aria-hidden='true'><b /><b /><b /></span>
+                        : <i aria-hidden='true' />}
                     {np.status === 'playing' ? 'Listening on Spotify' : 'Paused on Spotify'}
                 </span>
                 {np.durationMs > 0 && <span>{clock(progress)} / {clock(np.durationMs)}</span>}
             </div>
             <div className='now-playing__body'>
-                {np.artUrl
-                    ? <img className='now-playing__cover' src={np.artUrl} alt={`Cover of ${np.album ?? title}`} />
-                    : <div className='now-playing__cover' />}
+                <div className='now-playing__cover'>
+                    {np.artUrl && <img src={np.artUrl} alt={`Cover of ${np.album ?? title}`} />}
+                    {np.status === 'paused' && <FaPause className='now-playing__pause' aria-hidden='true' />}
+                </div>
                 <div>
                     <div className='now-playing__title'>{title}</div>
                     <div className='now-playing__line'>{np.artists.join(', ')}</div>
