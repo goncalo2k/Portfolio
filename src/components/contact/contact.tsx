@@ -9,7 +9,7 @@ export default function Contact() {
         <footer id='contact' className='contact'>
             <div className='wrap'>
                 <h2>Get in touch</h2>
-                <p>Happy to talk about platforms, data products and developer tooling.</p>
+                <p>Happy to discuss platforms, system architecture and anything related to racing, photography or CS!</p>
                 {email && <a className='contact__mail' href={`mailto:${email}`}>{email}</a>}
                 <ul className='contact__links'>
                     <li><a href='https://github.com/goncalo2k' target='_blank' rel='noreferrer'>GitHub</a></li>
