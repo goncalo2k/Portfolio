@@ -1,31 +1,23 @@
-import { useState } from 'react'
 import './App.scss'
-import Header from './components/header/header'
-import Contacts from './pages/contacts/contacts'
-import Education from './pages/education/education'
-import Experience from './pages/experience/experience'
-import Extracurriculars from './pages/extracurriculars/extracurriculars'
-import LandingIntro from './pages/landing/landing'
-import Projects from './pages/projects/projects'
-import Welcome from './pages/welcome/welcome'
+
+import Background from './components/background/background'
+import Contact from './components/contact/contact'
+import Hero from './components/hero/hero'
+import Photos from './components/photos/photos'
+import Projects from './components/projects/projects'
+import Work from './components/work/work'
 
 function App() {
-  const [introDone, setIntroDone] = useState(false);
-
   return (
     <>
-      {!introDone && <LandingIntro onFinish={() => setIntroDone(true)} />}
+      <Hero />
       <main>
-        <Header />
-        <div className='content-container'>
-          <Welcome />
-          <Experience />
-          <Education />
-          <Projects />
-          <Extracurriculars />
-          <Contacts />
-        </div>
+        <Work />
+        <Projects />
+        <Background />
+        <Photos />
       </main>
+      <Contact />
     </>
   )
 }

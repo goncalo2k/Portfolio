@@ -1,0 +1,83 @@
+.job {
+    display: grid;
+    grid-template-columns: 11em minmax(0, 1fr);
+    gap: 8px 40px;
+    padding: 32px 0;
+    border-top: 1px solid var(--line);
+
+    // Lines up with the first line of the role title (22px at line-height 1.2).
+    &__when { color: var(--fog); font-size: 15px; line-height: 1.55; padding-top: 2px; }
+
+    &__title {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+    }
+
+    &__now {
+        display: inline-block;
+        background: var(--orange);
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.4;
+        border-radius: 999px;
+        padding: 1px 10px;
+        margin-left: 10px;
+        vertical-align: 3px;
+    }
+
+    & &__where { margin: 4px 0 0; font-size: 16px; font-weight: 500; color: var(--fog); }
+
+    & &__summary { margin: 14px 0 8px; max-width: 64ch; }
+
+    &__did {
+        margin: 0;
+        padding-left: 1.1em;
+        max-width: 66ch;
+        font-size: 16px;
+        line-height: 1.55;
+
+        li { margin-bottom: 6px; }
+    }
+
+    @media (max-width: 860px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+
+        &__when { padding-top: 0; }
+    }
+}
+
+.stack {
+    display: grid;
+    gap: 4px;
+    margin: 16px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+
+    > div {
+        display: grid;
+        grid-template-columns: 10em minmax(0, 1fr);
+        gap: 12px;
+
+        @media (max-width: 600px) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    }
+
+    dd { margin: 0; color: var(--fog); }
+
+    &__label {
+        font-weight: 600;
+
+        &--frontend { color: var(--area-frontend); }
+        &--backend { color: var(--area-backend); }
+        &--data { color: var(--area-data); }
+        &--cloud { color: var(--area-cloud); }
+        &--lang { color: var(--area-lang); }
+        &--test { color: var(--area-test); }
+        &--platform { color: var(--area-platform); }
+        &--other { color: var(--fog); }
+    }
+}

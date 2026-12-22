@@ -3,26 +3,35 @@ import type { Project } from "../types/project";
 import { LiaBrushSolid } from "react-icons/lia";
 import { GiSteampunkGoggles } from "react-icons/gi";
 
-export const projectsData: Project[] = [
+export const projects: Project[] = [
     {
         id: "gitdash",
         name: "gitdash",
-        url: "https://gitdash.goncalo2k.pt",
+        url: "https://gitdash.goncalo2k.com",
         codeUrl: "https://github.com/goncalo2k/ads-iscte-frontend/",
         image: LuGithub,
         description:
-            "GitDash is a GitHub analytics dashboard that summarizes repository activity and contributor stats.",
-        technologies: ['Next.js', 'NestJS', 'Redis', 'Github API', 'JWT-based Authentication', 'Cloudflare Workers', 'Render']
+            "A GitHub analytics dashboard that summarises repository activity and contributor stats.",
+        technologies: ['Next.js', 'NestJS', 'Redis', 'GitHub API', 'JWT-based Authentication', 'Cloudflare Workers', 'Render']
     },
     {
         id: "portofolio",
-        name: "Portofolio",
-        url: "https://goncalo2k.pt",
+        name: "This portfolio",
+        url: "https://goncalo2k.com",
         codeUrl: "https://github.com/goncalo2k/Portfolio",
         image: GiSteampunkGoggles,
         description:
-            "This is what you are currently looking at! My own portfolio!",
-        technologies: ['Cloudflare Workers', 'React', 'Vite', 'Sass', 'Spotify API']
+            "This page: live Spotify status, my work and my film photos.",
+        technologies: ['React', 'Vite', 'Sass', 'Spotify API', 'Cloudflare Workers']
+    },
+    {
+        id: "image-gallery",
+        name: "Image gallery",
+        url: "https://image-gallery.goncalo2k.com/images",
+        codeUrl: "https://github.com/goncalo2k/image-gallery",
+        description:
+            "The API behind the photos on this page: images in R2, metadata in D1, served by a Worker.",
+        technologies: ['Cloudflare Workers', 'R2', 'D1']
     },
     {
         id: "g2k-styles",
@@ -31,7 +40,7 @@ export const projectsData: Project[] = [
         codeUrl: "https://github.com/goncalo2k/g2k-styles",
         image: LiaBrushSolid,
         description:
-            "G2K-Styles is my small Sass package, published to NPM, used to swiften my projects. ",
+            "My small Sass package on npm that gives new projects a head start.",
         technologies: ['Sass']
     },
 ];

@@ -1,0 +1,168 @@
+.photos {
+    background: var(--orange-tint);
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+
+        @media (max-width: 860px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    &__frame {
+        all: unset;
+        cursor: zoom-in;
+        display: block;
+        border-radius: 14px;
+        overflow: hidden;
+        position: relative;
+        aspect-ratio: 3 / 2;
+        background: var(--line);
+
+        // The big frame takes its height from the two rows of 3:2 frames beside it,
+        // not from its image. On two columns nothing sits beside it, so it stays 3:2.
+        &:first-child {
+            grid-column: span 2;
+            grid-row: span 2;
+            aspect-ratio: auto;
+
+            img { position: absolute; inset: 0; }
+
+            @media (max-width: 860px) {
+                grid-row: auto;
+                aspect-ratio: 3 / 2;
+            }
+        }
+        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 3px; }
+
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+
+        &:hover img { transform: scale(1.03); }
+
+        &--skeleton { cursor: default; }
+    }
+
+    &__all { margin-top: 24px; }
+}
+
+.frame-label { font-size: 13px; color: #B3A79E; }
+
+.round-button {
+    all: unset;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    color: var(--ink);
+    background: var(--orange);
+    font-size: 22px;
+
+    &:hover { background: var(--orange-strong); }
+    &:focus-visible { outline: 3px solid #F4EEE9; outline-offset: 2px; }
+}
+
+// Full library: a masonry of every photo, keeping each one's own proportions.
+.photo-library {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    overflow-y: auto;
+    background: #1E1814F7;
+    color: #F4EEE9;
+
+    .photo-library-header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 24px var(--gutter);
+        background: linear-gradient(#1E1814 60%, #1E181400);
+
+        > div { display: flex; align-items: baseline; gap: 12px; }
+    }
+
+    .photo-library-title { font-size: 28px; font-weight: 800; color: var(--orange); }
+
+    .photo-library-grid {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 0 var(--gutter) 48px;
+        max-width: 1600px;
+        margin: 0 auto;
+    }
+
+    .photo-library-column { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+    .library-frame {
+        all: unset;
+        cursor: zoom-in;
+        display: block;
+        width: 100%;
+        border-radius: 10px;
+        overflow: hidden;
+
+        img { display: block; width: 100%; height: auto; transition: filter 0.3s ease; }
+        .frame-label { display: none; }
+
+        &:hover img { filter: brightness(1.08); }
+        &:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+    }
+}
+
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1010;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 32px;
+    background: #1E1814F2;
+
+    .lightbox-figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        max-width: min(1200px, 100%);
+
+        img { max-width: 100%; max-height: 80vh; object-fit: contain; border-radius: 14px; }
+
+        figcaption {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            max-width: 70ch;
+            text-align: center;
+            color: #F4EEE9;
+            font-size: 14px;
+
+            .frame-label { display: none; }
+            .date { color: #B3A79E; }
+        }
+    }
+
+    .round-button.close { position: absolute; top: 16px; right: 16px; }
+
+    @media (max-width: 860px) {
+        padding: 8px;
+        .round-button.prev, .round-button.next { position: absolute; bottom: 16px; }
+        .round-button.prev { left: 16px; }
+        .round-button.next { right: 16px; }
+    }
+}
