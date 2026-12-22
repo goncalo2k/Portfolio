@@ -4,6 +4,8 @@ type Update = { fetchedAt: number } & (
     | { status: 'offline' | 'idle' }
     | {
         status: 'playing' | 'paused';
+        /** Nothing is open on Spotify any more, and this is the last song it had. */
+        lastPlayed?: boolean;
         track: string;
         artists: string[];
         album?: string;

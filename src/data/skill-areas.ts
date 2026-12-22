@@ -3,6 +3,7 @@ export const skillAreas = {
     frontend: 'Frontend',
     backend: 'Backend',
     data: 'Data & infrastructure',
+    ai: 'AI',
     test: 'Testing',
     platform: 'Platforms and APIs',
 } as const;
@@ -15,9 +16,10 @@ const areaOf: Record<string, SkillArea> = {
     Angular: 'frontend', React: 'frontend', Vue: 'frontend', 'Next.js': 'frontend', Flutter: 'frontend',
     Sass: 'frontend', Vite: 'frontend',
     '.NET': 'backend', 'Spring Boot': 'backend', 'Node.js': 'backend', NestJS: 'backend', Kafka: 'backend',
-    MCP: 'backend', 'JWT-based Authentication': 'backend',
+    'JWT-based Authentication': 'backend',
     PostgreSQL: 'data', MongoDB: 'data', 'AWS DynamoDB': 'data', Redis: 'data', D1: 'data',
     AWS: 'data', Azure: 'data', Cloudflare: 'data', 'Cloudflare Workers': 'data', R2: 'data', Render: 'data',
+    MCP: 'ai',
     Jest: 'test', Playwright: 'test',
     Salesforce: 'platform', 'GitHub API': 'platform', 'Spotify API': 'platform',
 };

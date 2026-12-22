@@ -17,7 +17,7 @@ export const experienceData: Experience[] = [
             'Responsible for enabling all relevant parts of the system with MCP connectors, to empower company-wide tools with the knowledge generated from the data model.',
             'Helped plan the migration from Azure to Cloudflare.'
         ],
-        technologies: ['.NET', 'React', 'Vue', 'Python', 'MCP', 'Azure', 'Cloudflare'],
+        technologies: ['TypeScript', 'JavaScript', 'Python', '.NET', 'React', 'Vue', 'MCP', 'Azure', 'Cloudflare'],
         skills: ['Platform ownership', 'Team lead', 'Client work']
     },
     {

@@ -5,6 +5,8 @@ export type NowPlaying = { fetchedAt: number } & (
 	| { status: "idle" }
 	| {
 			status: "playing" | "paused";
+			/** Nothing is open on Spotify any more, and this is the last song the provider saw. */
+			lastPlayed?: boolean;
 			track: string;
 			artists: string[];
 			album?: string;
@@ -36,17 +38,18 @@ type SpotifyCurrentlyPlaying = {
 export const providerUrl = (env: Env) => (env.SPOTIFY_PROVIDER_URL ?? "").replace(/\/$/, "");
 
 // The provider passes Spotify's raw JSON through, except for "nothing playing", which is
-// { isPlaying: false }. Normalise both into one small shape for the card.
+// { isPlaying: false }, with the last track it saw if it has one. Normalise both into one small shape for the card.
 function toNowPlaying(raw: SpotifyCurrentlyPlaying): NowPlaying {
 	const item = raw.item;
 	const playing = raw.is_playing ?? raw.isPlaying ?? false;
 	const fetchedAt = Date.now();
 	if (!item || !item.name) return { status: "idle", fetchedAt };
 	const images = item.album?.images ?? item.images ?? item.show?.images ?? [];
-	// Spotify lists art largest first; the card shows it at 48px, so take a small one.
-	const art = [...images].reverse().find((img) => (img.width ?? 0) >= 64) ?? images[0];
+	// Spotify lists art largest first, and the cover fills the tile.
+	const art = images[0];
 	return {
 		status: playing ? "playing" : "paused",
+		...(raw.is_playing === undefined && !playing && { lastPlayed: true }),
 		track: item.name,
 		artists: (item.artists ?? []).map((a) => a.name ?? "").filter(Boolean),
 		album: item.album?.name ?? item.show?.name,
