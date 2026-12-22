@@ -19,6 +19,7 @@ type GalleryImage = {
 	description?: string;
 	contentType?: string;
 	createdAt?: string;
+	hidden?: boolean;
 };
 
 export type AdminImage = {
@@ -27,6 +28,7 @@ export type AdminImage = {
 	name: string;
 	description: string;
 	createdAt?: string;
+	hidden?: boolean;
 };
 
 const fail = (status: number, error: string) =>
@@ -69,17 +71,19 @@ async function authorize(request: Request, env: AdminEnv): Promise<Response | un
 
 const toAdminImage = (base: string, image: GalleryImage): AdminImage => ({
 	id: image.id,
-	src: `${base}/images/${encodeURIComponent(image.id)}`,
+	// The gallery refuses hidden photos to the public, so the backoffice loads those through this worker.
+	src: image.hidden ? `${IMAGES_PATH}/${image.id}/file` : `${base}/images/${encodeURIComponent(image.id)}`,
 	name: image.name ?? "",
 	description: (image.description ?? "").trim(),
 	createdAt: image.createdAt,
+	hidden: image.hidden ?? false,
 });
 
-async function listImages(base: string): Promise<Response> {
+async function listImages(base: string, authorization: string): Promise<Response> {
 	const images: AdminImage[] = [];
 	for (;;) {
 		const upstream = await fetch(`${base}/images?limit=${PAGE_SIZE}&offset=${images.length}`, {
-			headers: { accept: "application/json" },
+			headers: { accept: "application/json", authorization },
 		});
 		if (!upstream.ok) return fail(502, `The gallery answered with status ${upstream.status}`);
 		const { data = [], total = 0 } = (await upstream.json()) as { data?: GalleryImage[]; total?: number };
@@ -106,11 +110,27 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 	if (!base) return fail(503, "IMAGE_GALLERY_URL is not set");
 
 	const isCollection = url.pathname === IMAGES_PATH;
-	const id = url.pathname.match(/^\/api\/admin\/images\/([0-9a-f-]{36})$/i)?.[1];
+	const [, id, file] = url.pathname.match(/^\/api\/admin\/images\/([0-9a-f-]{36})(\/file)?$/i) ?? [];
 	if (!isCollection && !id) return fail(404, "Not found");
 
 	try {
-		if (request.method === "GET" && isCollection) return await listImages(base);
+		if (!env.GALLERY_WRITE_KEY) return fail(503, "GALLERY_WRITE_KEY is not set");
+		const authorization = `Bearer ${env.GALLERY_WRITE_KEY}`;
+
+		if (request.method === "GET" && isCollection) return await listImages(base, authorization);
+		if (request.method === "GET" && file) {
+			const upstream = await fetch(`${base}/images/${id}`, { headers: { authorization } });
+			if (!upstream.ok) return await galleryError(upstream, "The photo could not be loaded");
+			return new Response(upstream.body, {
+				headers: {
+					"content-type": upstream.headers.get("content-type") ?? "application/octet-stream",
+					"content-security-policy": "default-src 'none'; sandbox",
+					"x-content-type-options": "nosniff",
+					"cache-control": "private, no-store",
+				},
+			});
+		}
+		if (file) return fail(405, "Method not allowed");
 
 		// The Access cookie travels with requests other sites start, so only accept our own pages.
 		if (request.headers.get("origin") !== url.origin) return fail(403, "Cross-site request blocked");
@@ -118,8 +138,6 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 		if (import.meta.env.DEV && !LOCAL_HOSTS.has(new URL(base).hostname)) {
 			return fail(403, "Local dev is pointed at the live gallery, so changes are off. See the README.");
 		}
-		if (!env.GALLERY_WRITE_KEY) return fail(503, "GALLERY_WRITE_KEY is not set");
-		const authorization = `Bearer ${env.GALLERY_WRITE_KEY}`;
 
 		if (request.method === "POST" && isCollection) {
 			const upstream = await fetch(`${base}/images`, {
@@ -136,17 +154,22 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 		}
 
 		if (request.method === "PATCH" && id) {
-			const body = (await request.json().catch(() => ({}))) as { description?: unknown };
-			const description = typeof body.description === "string" ? body.description.trim() : "";
-			if (!description || description.length > MAX_DESCRIPTION_LENGTH) {
-				return fail(400, `Write a description of 1 to ${MAX_DESCRIPTION_LENGTH} characters`);
+			const body = (await request.json().catch(() => ({}))) as { description?: unknown; hidden?: unknown };
+			const changes: { description?: string; hidden?: boolean } = {};
+			if (body.description !== undefined) {
+				const description = typeof body.description === "string" ? body.description.trim() : "";
+				if (!description || description.length > MAX_DESCRIPTION_LENGTH) {
+					return fail(400, `Write a description of 1 to ${MAX_DESCRIPTION_LENGTH} characters`);
+				}
+				changes.description = description;
 			}
+			if (typeof body.hidden === "boolean") changes.hidden = body.hidden;
 			const upstream = await fetch(`${base}/images/${id}`, {
 				method: "PATCH",
 				headers: { authorization, "content-type": "application/json" },
-				body: JSON.stringify({ description }),
+				body: JSON.stringify(changes),
 			});
-			if (!upstream.ok) return await galleryError(upstream, "The gallery could not save this description");
+			if (!upstream.ok) return await galleryError(upstream, "The gallery could not save this change");
 			const { data } = (await upstream.json()) as { data: GalleryImage };
 			await onChange();
 			return ok({ image: toAdminImage(base, data) });

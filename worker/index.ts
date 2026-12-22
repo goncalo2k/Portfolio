@@ -3,8 +3,8 @@ import { ADMIN_PATH, handleAdmin, type AdminEnv } from "./admin";
 const PHOTOS_PATH = "/api/photos";
 const NOW_PLAYING_PATH = "/api/spotify/now-playing";
 const NOW_PLAYING_TTL = 15;
-const PAGE_SIZE = 50;
-const MAX_PHOTOS = 500;
+const PAGE_SIZE = 100;
+const MAX_PHOTOS = 2000;
 
 type GalleryImage = {
 	id?: string;
@@ -69,7 +69,7 @@ async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Pr
 
 	const response = Response.json(
 		{ photos },
-		{ headers: { "cache-control": "public, max-age=300, stale-while-revalidate=3600" } },
+		{ headers: { "cache-control": "public, max-age=300" } },
 	);
 	ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => undefined));
 	return response;

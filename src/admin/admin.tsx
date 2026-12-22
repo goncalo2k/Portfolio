@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { deleteImage, listImages, messageOf, updateDescription } from './api';
+import { deleteImage, listImages, messageOf, updateImage } from './api';
 import type { AdminImage } from './api';
 import Uploader from './uploader';
 import './admin.scss';
@@ -22,11 +22,22 @@ function Card({ image, selected, onSelect, onChange }: {
     const [error, setError] = useState('');
     const [copied, setCopied] = useState(false);
 
+    const toggleHidden = async () => {
+        setSaving(true);
+        setError('');
+        try {
+            onChange(await updateImage(image.id, { hidden: !image.hidden }));
+        } catch (e) {
+            setError(messageOf(e));
+        }
+        setSaving(false);
+    };
+
     const save = async () => {
         setSaving(true);
         setError('');
         try {
-            onChange(await updateDescription(image.id, draft ?? ''));
+            onChange(await updateImage(image.id, { description: draft ?? '' }));
             setDraft(null);
         } catch (e) {
             setError(messageOf(e));
@@ -41,13 +52,14 @@ function Card({ image, selected, onSelect, onChange }: {
     };
 
     return (
-        <li className={`card${selected ? ' card--selected' : ''}`}>
+        <li className={`card${selected ? ' card--selected' : ''}${image.hidden ? ' card--hidden' : ''}`}>
             <label className='card__photo'>
                 <img src={image.src} alt={image.description} loading='lazy' decoding='async' />
                 <input type='checkbox' checked={selected} onChange={onSelect} aria-label={`Select ${image.name}`} />
+                {image.hidden && <span className='card__badge'>Hidden</span>}
             </label>
             {draft === null ? (
-                <p className='card__description'>{image.description}</p>
+                <p className='card__description'>{image.description || <span className='admin__muted'>No description</span>}</p>
             ) : (
                 <textarea rows={4} maxLength={1000} autoFocus aria-label={`Description of ${image.name}`}
                     value={draft} disabled={saving} onChange={(e) => setDraft(e.target.value)} />
@@ -60,8 +72,13 @@ function Card({ image, selected, onSelect, onChange }: {
             <div className='card__actions'>
                 {draft === null ? (
                     <>
-                        <button type='button' className='admin__link' onClick={() => setDraft(image.description)}>Edit description</button>
-                        <button type='button' className='admin__link' onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
+                        <button type='button' className='admin__link' onClick={() => setDraft(image.description)}>Edit</button>
+                        <button type='button' className='admin__link' disabled={saving} onClick={toggleHidden}>
+                            {image.hidden ? 'Show on site' : 'Hide'}
+                        </button>
+                        {!image.hidden && (
+                            <button type='button' className='admin__link' onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
+                        )}
                     </>
                 ) : (
                     <>
@@ -82,8 +99,8 @@ export default function Admin() {
     const [error, setError] = useState('');
     const [query, setQuery] = useState('');
     const [selected, setSelected] = useState<Set<string>>(new Set());
-    const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-    const [deleteError, setDeleteError] = useState('');
+    const [progress, setProgress] = useState<{ verb: string; done: number; total: number } | null>(null);
+    const [batchError, setBatchError] = useState('');
     const dialog = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
@@ -105,16 +122,18 @@ export default function Admin() {
     // Searching clears the selection, so a delete never includes photos that are out of sight.
     const search = (value: string) => { setQuery(value); setSelected(new Set()); };
 
-    const removeChosen = async () => {
-        dialog.current?.close();
-        setDeleteError('');
+    const replace = (next: AdminImage) =>
+        setImages((all) => all && all.map((other) => (other.id === next.id ? next : other)));
+
+    // One request at a time, so a failure leaves exactly the photos that still need the change selected.
+    const forEachOf = async (targets: AdminImage[], verb: string, action: (image: AdminImage) => Promise<void>) => {
+        setBatchError('');
         let failed = 0;
         let reason = '';
-        for (const [i, image] of chosen.entries()) {
-            setProgress({ done: i, total: chosen.length });
+        for (const [i, image] of targets.entries()) {
+            setProgress({ verb, done: i, total: targets.length });
             try {
-                await deleteImage(image.id);
-                setImages((all) => all && all.filter((other) => other.id !== image.id));
+                await action(image);
                 toggle([image.id], false);
             } catch (e) {
                 failed += 1;
@@ -122,8 +141,23 @@ export default function Admin() {
             }
         }
         setProgress(null);
-        if (failed) setDeleteError(`${photos(failed)} could not be deleted. ${reason}`);
+        if (failed) setBatchError(`${photos(failed)} could not be changed. ${reason}`);
     };
+
+    const removeChosen = () => {
+        dialog.current?.close();
+        void forEachOf(chosen, 'Deleting', async (image) => {
+            await deleteImage(image.id);
+            setImages((all) => all && all.filter((other) => other.id !== image.id));
+        });
+    };
+
+    const setChosenHidden = (hidden: boolean) =>
+        void forEachOf(chosen, hidden ? 'Hiding' : 'Showing', async (image) => {
+            if (image.hidden !== hidden) replace(await updateImage(image.id, { hidden }));
+        });
+
+    const hiddenCount = (images ?? []).filter((image) => image.hidden).length;
 
     return (
         <main className='admin wrap'>
@@ -154,15 +188,23 @@ export default function Admin() {
                         </label>
                         <span className='admin__muted' aria-live='polite'>
                             {progress
-                                ? `Deleting ${progress.done + 1} of ${progress.total}`
-                                : chosen.length > 0 ? `${chosen.length} of ${shown.length} selected` : photos(shown.length)}
+                                ? `${progress.verb} ${progress.done + 1} of ${progress.total}`
+                                : chosen.length > 0 ? `${chosen.length} of ${shown.length} selected` : `${photos(shown.length)}${hiddenCount > 0 && !needle ? `, ${hiddenCount} hidden` : ''}`}
                         </span>
+                        <button type='button' className='admin__link' disabled={chosen.length === 0 || progress !== null}
+                            onClick={() => setChosenHidden(true)}>
+                            Hide
+                        </button>
+                        <button type='button' className='admin__link' disabled={chosen.length === 0 || progress !== null}
+                            onClick={() => setChosenHidden(false)}>
+                            Show on site
+                        </button>
                         <button type='button' className='pill-button admin__delete' disabled={chosen.length === 0 || progress !== null}
                             onClick={() => dialog.current?.showModal()}>
                             Delete
                         </button>
                     </div>
-                    {deleteError && <p className='admin__error' role='alert'>{deleteError}</p>}
+                    {batchError && <p className='admin__error' role='alert'>{batchError}</p>}
 
                     {shown.length === 0
                         ? <p className='admin__muted'>{needle ? 'No photos match this search.' : 'There are no photos yet.'}</p>
@@ -171,7 +213,7 @@ export default function Admin() {
                                 {shown.map((image) => (
                                     <Card key={image.id} image={image} selected={selected.has(image.id)}
                                         onSelect={() => progress === null && toggle([image.id], !selected.has(image.id))}
-                                        onChange={(next) => setImages((all) => all && all.map((other) => (other.id === next.id ? next : other)))} />
+                                        onChange={replace} />
                                 ))}
                             </ul>
                         )}

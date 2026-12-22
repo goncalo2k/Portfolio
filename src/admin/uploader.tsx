@@ -21,6 +21,7 @@ export default function Uploader({ takenNames, onUploaded }: {
     const [items, setItems] = useState<Item[]>([]);
     const [dragging, setDragging] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [hidden, setHidden] = useState(false);
     const previews = useRef(new Set<string>());
 
     useEffect(() => {
@@ -78,7 +79,7 @@ export default function Uploader({ takenNames, onUploaded }: {
             taken.add(name);
             patch(item.key, { status: 'uploading', error: undefined });
             try {
-                onUploaded(await uploadImage(item.blob!, name, item.description));
+                onUploaded(await uploadImage(item.blob!, name, item.description, hidden));
                 remove(item);
             } catch (error) {
                 patch(item.key, { status: 'ready', error: messageOf(error) });
@@ -139,9 +140,15 @@ export default function Uploader({ takenNames, onUploaded }: {
                         ))}
                     </ul>
                     {(busy || preparing || ready.length > 0) && (
-                        <button type='button' className='pill-button' disabled={busy || preparing} onClick={upload}>
-                            {busy ? 'Uploading' : preparing ? 'Preparing' : `Upload ${ready.length} ${ready.length === 1 ? 'photo' : 'photos'}`}
-                        </button>
+                        <div className='uploader__submit'>
+                            <button type='button' className='pill-button' disabled={busy || preparing} onClick={upload}>
+                                {busy ? 'Uploading' : preparing ? 'Preparing' : `Upload ${ready.length} ${ready.length === 1 ? 'photo' : 'photos'}`}
+                            </button>
+                            <label className='admin__all'>
+                                <input type='checkbox' checked={hidden} disabled={busy} onChange={(e) => setHidden(e.target.checked)} />
+                                Keep hidden from the site
+                            </label>
+                        </div>
                     )}
                 </>
             )}
