@@ -18,6 +18,7 @@ type GalleryImage = {
 	contentType?: string;
 	createdAt?: string;
 	stack?: string;
+	stackPosition?: number;
 	rotation?: number;
 };
 
@@ -29,6 +30,7 @@ export type Photo = {
 	alt: string;
 	takenAt?: string;
 	stack?: string;
+	stackPosition?: number;
 };
 
 // The gallery API is called from the worker, not the browser: no CORS setup needed,
@@ -74,11 +76,13 @@ async function listPhotos(request: Request, env: ServiceEnv, ctx: ExecutionConte
 			alt: img.description || img.name || "Analog photograph",
 			takenAt: img.createdAt,
 			stack: img.stack,
+			stackPosition: img.stackPosition,
 		}));
 
 	const response = Response.json(
 		{ photos },
-		{ headers: { "cache-control": "public, max-age=300" } },
+		// Browsers ask every time, so a change in the backoffice shows on the next reload. The edge answers them.
+		{ headers: { "cache-control": "public, max-age=0, s-maxage=300" } },
 	);
 	ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => undefined));
 	return response;

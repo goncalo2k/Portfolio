@@ -24,6 +24,7 @@ type GalleryImage = {
 	createdAt?: string;
 	hidden?: boolean;
 	stack?: string;
+	stackPosition?: number;
 	rotation?: number;
 };
 
@@ -35,6 +36,7 @@ export type AdminImage = {
 	createdAt?: string;
 	hidden?: boolean;
 	stack?: string;
+	stackPosition?: number;
 	rotation?: number;
 };
 
@@ -85,6 +87,7 @@ const toAdminImage = (env: AdminEnv, base: string, image: GalleryImage): AdminIm
 	createdAt: image.createdAt,
 	hidden: image.hidden ?? false,
 	stack: image.stack,
+	stackPosition: image.stackPosition,
 	rotation: image.rotation ?? 0,
 });
 
@@ -119,8 +122,9 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 	if (!base) return fail(503, "IMAGE_GALLERY_URL is not set");
 
 	const isCollection = url.pathname === IMAGES_PATH;
+	const isOrder = url.pathname === `${IMAGES_PATH}/order`;
 	const [, id, file] = url.pathname.match(/^\/api\/admin\/images\/([0-9a-f-]{36})(\/file)?$/i) ?? [];
-	if (!isCollection && !id) return fail(404, "Not found");
+	if (!isCollection && !isOrder && !id) return fail(404, "Not found");
 
 	try {
 		if (!env.GALLERY_WRITE_KEY) return fail(503, "GALLERY_WRITE_KEY is not set");
@@ -160,6 +164,17 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 			const { data } = (await upstream.json()) as { data: GalleryImage };
 			await onChange();
 			return ok({ image: toAdminImage(env, base, data) }, 201);
+		}
+
+		if (request.method === "PUT" && isOrder) {
+			const upstream = await fetchService(env, `${base}/images/order`, {
+				method: "PUT",
+				headers: { authorization, "content-type": "application/json" },
+				body: await request.text(),
+			});
+			if (!upstream.ok) return await galleryError(upstream, "The gallery could not save this order");
+			await onChange();
+			return ok({});
 		}
 
 		if (request.method === "PATCH" && id) {

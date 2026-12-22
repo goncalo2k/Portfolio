@@ -55,6 +55,8 @@
         }
     }
 
+    &__hint { margin: 0 0 20px; }
+
     &__toolbar {
         position: sticky;
         top: 0;
@@ -209,6 +211,34 @@
     }
 
     &--hidden &__photo img { opacity: 0.45; }
+
+    &--movable { position: relative; }
+    &--movable &__photo { cursor: grab; }
+
+    // A line in the gap on the side where the dragged photo would land.
+    &--drop-before::before, &--drop-after::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        border-radius: 2px;
+        background: var(--orange-strong);
+    }
+
+    &--drop-before::before { left: -12px; }
+    &--drop-after::before { right: -12px; }
+
+    &__place {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 6px;
+
+        input[type='text'] { width: 52px; padding: 8px 4px; text-align: center; }
+        .admin__icon { width: 36px; }
+        .admin__link { margin-left: auto; }
+    }
 
     &__badge {
         position: absolute;
