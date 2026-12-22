@@ -1,51 +1,13 @@
 .photos {
     background: var(--orange-tint);
 
-    &__grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 12px;
-
-        @media (max-width: 860px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    &__frame {
-        all: unset;
-        cursor: zoom-in;
-        display: block;
-        border-radius: 14px;
-        overflow: hidden;
-        position: relative;
+    // Holds the story's place while the photos load.
+    &__loading {
+        width: max(300px, 70%);
+        max-width: 100%;
         aspect-ratio: 3 / 2;
+        border-radius: 14px;
         background: var(--line);
-
-        // The big frame takes its height from the two rows of 3:2 frames beside it,
-        // not from its image. On two columns nothing sits beside it, so it stays 3:2.
-        &:first-child {
-            grid-column: span 2;
-            grid-row: span 2;
-            aspect-ratio: auto;
-
-            img { position: absolute; inset: 0; }
-
-            @media (max-width: 860px) {
-                grid-row: auto;
-                aspect-ratio: 3 / 2;
-            }
-        }
-        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 3px; }
-
-        img {
-            display: block;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.4s ease;
-        }
-
-        &:hover img { transform: scale(1.03); }
-
-        &--skeleton { cursor: default; }
     }
 
     &__all { margin-top: 24px; }
@@ -131,6 +93,9 @@
     gap: 16px;
     padding: 32px;
     background: #1E1814F2;
+    // Sideways swipes change photo, so the browser only handles vertical ones and pinching.
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
 
     .lightbox-figure {
         margin: 0;
