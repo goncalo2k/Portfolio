@@ -4,6 +4,8 @@ export interface Experience {
     companyLogoUrl?: string;
     /** Optional version of the logo drawn for dark backgrounds. */
     companyLogoDarkUrl?: string;
+    /** The logo is a square image with its own background. */
+    companyLogoTile?: boolean;
     position: string;
     startDate: string;
     endDate: string;
