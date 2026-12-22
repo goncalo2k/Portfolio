@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { fetchService, photoUrl, type ServiceEnv } from "./services";
+import { fetchService, photoUrl, rotationQuery, type ServiceEnv } from "./services";
 
 export const ADMIN_PATH = "/api/admin/";
 const IMAGES_PATH = `${ADMIN_PATH}images`;
@@ -24,6 +24,7 @@ type GalleryImage = {
 	createdAt?: string;
 	hidden?: boolean;
 	stack?: string;
+	rotation?: number;
 };
 
 export type AdminImage = {
@@ -34,6 +35,7 @@ export type AdminImage = {
 	createdAt?: string;
 	hidden?: boolean;
 	stack?: string;
+	rotation?: number;
 };
 
 const fail = (status: number, error: string) =>
@@ -77,12 +79,13 @@ async function authorize(request: Request, env: AdminEnv): Promise<Response | un
 const toAdminImage = (env: AdminEnv, base: string, image: GalleryImage): AdminImage => ({
 	id: image.id,
 	// The gallery refuses hidden photos to the public, so the backoffice loads those through this worker.
-	src: image.hidden ? `${IMAGES_PATH}/${image.id}/file` : photoUrl(env, base, image.id),
+	src: image.hidden ? `${IMAGES_PATH}/${image.id}/file${rotationQuery(image.rotation)}` : photoUrl(env, base, image.id, image.rotation),
 	name: image.name ?? "",
 	description: (image.description ?? "").trim(),
 	createdAt: image.createdAt,
 	hidden: image.hidden ?? false,
 	stack: image.stack,
+	rotation: image.rotation ?? 0,
 });
 
 async function listImages(env: AdminEnv, base: string, authorization: string): Promise<Response> {
@@ -160,8 +163,8 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 		}
 
 		if (request.method === "PATCH" && id) {
-			const body = (await request.json().catch(() => ({}))) as { description?: unknown; hidden?: unknown; stack?: unknown };
-			const changes: { description?: string; hidden?: boolean; stack?: string | null } = {};
+			const body = (await request.json().catch(() => ({}))) as { description?: unknown; hidden?: unknown; stack?: unknown; rotation?: unknown };
+			const changes: { description?: string; hidden?: boolean; stack?: string | null; rotation?: number } = {};
 			if (body.description !== undefined) {
 				const description = typeof body.description === "string" ? body.description.trim() : "";
 				if (!description || description.length > MAX_DESCRIPTION_LENGTH) {
@@ -170,6 +173,10 @@ export async function handleAdmin(request: Request, env: AdminEnv, onChange: () 
 				changes.description = description;
 			}
 			if (typeof body.hidden === "boolean") changes.hidden = body.hidden;
+			if (body.rotation !== undefined) {
+				if (![0, 90, 180, 270].includes(body.rotation as number)) return fail(400, "A photo can only turn in steps of 90 degrees");
+				changes.rotation = body.rotation as number;
+			}
 			if (body.stack === null) changes.stack = null;
 			else if (body.stack !== undefined) {
 				const stack = typeof body.stack === "string" ? body.stack.trim() : "";

@@ -18,6 +18,7 @@ type GalleryImage = {
 	contentType?: string;
 	createdAt?: string;
 	stack?: string;
+	rotation?: number;
 };
 
 type GalleryList = { data?: GalleryImage[]; total?: number };
@@ -69,7 +70,7 @@ async function listPhotos(request: Request, env: ServiceEnv, ctx: ExecutionConte
 		.filter((img) => img.id && (img.contentType ?? "image/").startsWith("image/"))
 		.map((img) => ({
 			id: img.id!,
-			src: photoUrl(env, base, img.id!),
+			src: photoUrl(env, base, img.id!, img.rotation),
 			alt: img.description || img.name || "Analog photograph",
 			takenAt: img.createdAt,
 			stack: img.stack,
