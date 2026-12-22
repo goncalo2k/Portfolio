@@ -63,13 +63,11 @@ function Job({ job }: { job: Experience }) {
             <div>
                 <div className='job__head'>
                     <CompanyLogo company={job.company} src={job.companyLogoUrl} darkSrc={job.companyLogoDarkUrl} />
-                    <div>
-                        <h3 className='job__title'>
-                            {job.position}
-                            {job.current && <span className='job__now'>Now</span>}
-                        </h3>
-                        <p className='job__where'>{job.company}, {city}</p>
-                    </div>
+                    <h3 className='job__title'>
+                        {job.position}
+                        {job.current && <span className='job__now'>Now</span>}
+                    </h3>
+                    <p className='job__where'>{job.company}, {city}</p>
                 </div>
                 <p className='job__summary'>{job.description}</p>
                 <ul className='job__did'>
