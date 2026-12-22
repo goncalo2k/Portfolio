@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import type { Photo } from '../../hooks/usePhotos';
 import type { StoryMoment } from '../../data/story';
+import StoryPile from './story-pile';
 import { useDragScroll } from './use-drag-scroll';
 import './story.scss';
 
@@ -63,8 +64,10 @@ export default function Story({ moments, photos, onOpen }: {
     useDragScroll(scroller, settle);
 
     const onKey = (e: KeyboardEvent<HTMLOListElement>) => {
-        if (e.key === 'ArrowRight' && current < moments.length - 1) { e.preventDefault(); go(current + 1); }
-        if (e.key === 'ArrowLeft' && current > 0) { e.preventDefault(); go(current - 1); }
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        // Always handled here, so the browser doesn't scroll a stack sideways instead.
+        e.preventDefault();
+        go(current + (e.key === 'ArrowRight' ? 1 : -1));
     };
 
     if (moments.length === 0) return null;
@@ -79,15 +82,10 @@ export default function Story({ moments, photos, onOpen }: {
                     return (
                         <li key={moment.id} className='story__moment' data-index={i}>
                             {photo && behind.length > 0 ? (
-                                <button type='button' className='story__pile' onClick={open}
-                                    aria-label={`Open ${behind.length + 1} photos, starting with: ${photo.alt}`}>
-                                    {behind.slice(0, 2).reverse().map((p) => (
-                                        <img key={p.id} src={p.src} alt='' loading='lazy' decoding='async' />
-                                    ))}
-                                    <img src={photo.src} alt={photo.alt} loading='lazy' decoding='async' />
-                                </button>
+                                <StoryPile photos={[photo, ...behind]} onOpen={(at) => onOpen([photo, ...behind], at)} />
                             ) : photo ? (
-                                <button type='button' className='story__photo' onClick={open}
+                                <button type='button' className='story__photo'
+                                    onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); open(); }}
                                     aria-label={`Open photo: ${photo.alt}`}>
                                     <img src={photo.src} alt={photo.alt} loading='lazy' decoding='async' />
                                 </button>
@@ -98,7 +96,7 @@ export default function Story({ moments, photos, onOpen }: {
                             <h3 className='story__title'>{moment.title}</h3>
                             <p className='story__text'>{moment.text}</p>
                             {photo && behind.length > 0 && (
-                                <button type='button' className='story__more' onClick={open}>
+                                <button type='button' className='text-link story__more' onClick={open}>
                                     See {behind.length} more {behind.length === 1 ? 'photo' : 'photos'}
                                 </button>
                             )}
@@ -108,12 +106,12 @@ export default function Story({ moments, photos, onOpen }: {
             </ol>
             {moments.length > 1 && (
                 <div className='story__nav'>
-                    <button type='button' className='round-button' aria-label='Previous moment'
+                    <button type='button' className='story__arrow story__arrow--prev' aria-label='Previous moment'
                         disabled={current === 0} onClick={() => go(current - 1)}>
                         <FiChevronLeft />
                     </button>
                     <span className='story__count' aria-live='polite'>{current + 1} of {moments.length}</span>
-                    <button type='button' className='round-button' aria-label='Next moment'
+                    <button type='button' className='story__arrow story__arrow--next' aria-label='Next moment'
                         disabled={current === moments.length - 1} onClick={() => go(current + 1)}>
                         <FiChevronRight />
                     </button>

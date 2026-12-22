@@ -1,6 +1,10 @@
 // One moment per snap point in a horizontal track, which swipes on touch and drags with a mouse.
-// On phones the track runs to the screen edges so the next moment peeks in, and the buttons go away.
+// The arrows beside it change moment, and the small ones in a photo's corner flip that moment's stack.
+// On phones the track runs to the screen edges so the next moment peeks in.
 .story {
+    position: relative;
+    container-type: inline-size;
+
     &__track {
         display: flex;
         gap: 24px;
@@ -16,7 +20,7 @@
         scrollbar-width: thin;
         border-radius: 14px;
 
-        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 4px; }
+        &:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; }
     }
 
     &__moment {
@@ -27,6 +31,7 @@
     &__photo {
         all: unset;
         display: block;
+        position: relative;
         width: 100%;
         aspect-ratio: 3 / 2;
         border-radius: 14px;
@@ -35,40 +40,102 @@
         cursor: zoom-in;
 
         img { display: block; width: 100%; height: 100%; object-fit: cover; }
-        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 3px; }
 
         &--missing { cursor: default; }
     }
 
-    // The cover on top of the next photos in its stack, whose lower edges stick out like a pile of prints.
+    // One photo of a stack on top of the next ones, whose lower edges stick out like a pile of prints.
     // It takes up the same space as a single photo, so the titles line up across moments.
     &__pile {
-        all: unset;
-        display: block;
+        --edge: 24px;
         position: relative;
         width: 100%;
         aspect-ratio: 3 / 2;
+    }
+
+    &__under, &__flip {
+        position: absolute;
+        inset: 0 0 var(--edge);
+        width: 100%;
+        height: calc(100% - var(--edge));
+        border-radius: 14px;
+        background: var(--line);
+        box-shadow: 0 0 0 3px var(--orange-tint);
+    }
+
+    &__under {
+        display: block;
+        object-fit: cover;
+        transform-origin: bottom;
+
+        &--1 { transform: translateY(12px) scale(0.965); }
+        &--2 { transform: translateY(24px) scale(0.93); }
+        // A stack of two has one photo underneath, which then takes up the whole edge.
+        &--1:first-child { transform: translateY(24px) scale(0.95); }
+    }
+
+    // The stack's photos side by side, one in view. At either end, a swipe carries on to the next moment.
+    &__flip {
+        display: flex;
+        overflow: auto hidden;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        touch-action: pan-x pan-y pinch-zoom;
+    }
+
+    &__print {
+        all: unset;
+        position: relative;
+        flex: 0 0 100%;
+        height: 100%;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
         cursor: zoom-in;
 
-        img {
-            position: absolute;
-            inset: 0 0 24px;
-            width: 100%;
-            height: calc(100% - 24px);
-            object-fit: cover;
-            border-radius: 14px;
-            background: var(--line);
-            box-shadow: 0 0 0 3px var(--orange-tint);
-            transition: transform 0.3s ease;
+        img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    }
+
+    // Flips the stack. Kept small in the photo's corner, away from the arrows that change moment.
+    &__flipper {
+        position: absolute;
+        right: 12px;
+        bottom: calc(var(--edge) + 12px);
+        display: flex;
+        align-items: center;
+        border-radius: 10px;
+        background: rgb(30 24 20 / 0.6);
+        color: #F4EEE9;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+
+        button {
+            all: unset;
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: 36px;
+            height: 36px;
+            font-size: 18px;
+            cursor: pointer;
+
+            // A larger area to tap than the arrow looks.
+            &::after { content: ''; position: absolute; inset: -4px; }
+            &:hover { color: var(--orange); }
+            &:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; border-radius: 10px; }
         }
+    }
 
-        img:nth-last-child(2) { transform: translateY(12px) scale(0.965); transform-origin: bottom; }
-        img:nth-last-child(3) { transform: translateY(24px) scale(0.93); transform-origin: bottom; }
-        // A stack of two has one photo underneath, which then takes up the whole edge.
-        img:first-child:nth-last-child(2) { transform: translateY(24px) scale(0.95); }
+    // Drawn inside the photo, so it follows the rounded corners and the track can't cut it off.
+    &__photo:focus-visible, &__print:focus-visible {
+        outline: none;
 
-        &:hover img:last-child { transform: translateY(-3px); }
-        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: -3px; border-radius: 14px; }
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 14px;
+            box-shadow: inset 0 0 0 4px var(--orange), inset 0 0 0 6px rgb(30 24 20 / 0.55);
+        }
     }
 
     &__when { margin: 14px 0 0; font-size: 15px; color: var(--fog); }
@@ -77,29 +144,28 @@
 
     &__text { margin: 8px 0 0; font-size: 17px; max-width: 52ch; }
 
-    &__more {
+    &__more { margin-top: 4px; }
+
+    &__nav { margin-top: 12px; }
+
+    // Plain arrows in the margins beside the photos, level with the middle of the photo.
+    &__arrow {
         all: unset;
-        margin-top: 10px;
-        padding: 4px 0;
-        font-size: 17px;
-        font-weight: 600;
+        position: absolute;
+        top: calc(max(300px, 70cqw) / 3);
+        display: grid;
+        place-items: center;
+        width: min(44px, var(--gutter));
+        height: 72px;
+        transform: translateY(-50%);
+        color: var(--fog);
+        font-size: 34px;
         cursor: pointer;
-        text-decoration: underline;
-        text-decoration-color: var(--orange);
-        text-decoration-thickness: 2px;
-        text-underline-offset: 4px;
 
-        &:hover { color: var(--orange-strong); }
-        &:focus-visible { outline: 3px solid var(--area-backend); outline-offset: 3px; border-radius: 4px; }
-    }
-
-    &__nav {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        margin-top: 20px;
-
-        .round-button:disabled { opacity: 0.35; cursor: default; }
+        &--prev { right: 100%; }
+        &--next { left: 100%; }
+        &:hover, &:focus-visible { color: var(--orange-strong); }
+        &:disabled { color: var(--fog); opacity: 0.3; cursor: default; }
     }
 
     &__count { font-size: 15px; color: var(--fog); font-variant-numeric: tabular-nums; }
@@ -117,21 +183,25 @@
         }
 
         &__moment { flex-basis: 85vw; }
-        &__nav { margin-top: 12px; }
-        &__nav .round-button { display: none; }
+
+        // No room beside the photo, so the arrows go either side of the count.
+        &__nav { display: flex; align-items: center; margin-top: 4px; margin-left: -14px; }
+        &__arrow { position: static; width: 44px; height: 44px; transform: none; font-size: 26px; }
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        &__track { scroll-behavior: smooth; }
+        &__track, &__flip { scroll-behavior: smooth; }
     }
 
     // Set by useDragScroll while a mouse drags the track, and until it comes to rest.
-    &__track.is-dragging, &__track.is-settling { scroll-snap-type: none; }
-    &__track.is-dragging {
+    &__track, &__flip {
+        &.is-dragging, &.is-settling { scroll-snap-type: none; }
+    }
+    &__track.is-dragging, &__flip.is-dragging {
         scroll-behavior: auto;
         user-select: none;
         cursor: grabbing;
 
-        .story__photo, .story__pile, .story__more { cursor: grabbing; }
+        .story__photo, .story__print, .story__more { cursor: grabbing; }
     }
 }
