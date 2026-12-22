@@ -116,7 +116,7 @@ export default function Story({ moments, photos, onOpen }: {
                     <div className='story__timeline' aria-hidden='true'>
                         <div style={{ transform: `scaleX(${(current + 1) / moments.length})` }} />
                     </div>
-                    <span className='story__position' aria-live='polite'>Moment {current + 1} of {moments.length}</span>
+                    <span className='story__position visually-hidden' aria-live='polite'>Moment {current + 1} of {moments.length}</span>
                     <button type='button' className='story__arrow story__arrow--next' aria-label='Next moment'
                         disabled={current === moments.length - 1} onClick={() => go(current + 1)}>
                         <FiChevronRight />
