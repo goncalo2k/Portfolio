@@ -2,7 +2,7 @@ export const skillAreas = {
     lang: 'Languages',
     frontend: 'Frontend',
     backend: 'Backend',
-    data: 'Data',
+    data: 'Data & infrastructure',
     cloud: 'Cloud',
     test: 'Testing',
     platform: 'Platforms and APIs',
