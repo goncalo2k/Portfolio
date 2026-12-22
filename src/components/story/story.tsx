@@ -16,23 +16,34 @@ export default function Story({ moments, photos, onOpen }: {
     const scroller = useRef<HTMLOListElement>(null);
     const [current, setCurrent] = useState(0);
 
-    // Track which moment is in view, so the counter and buttons follow manual scrolling too.
+    // The current moment is the one whose left edge is closest to the track's scroll position,
+    // so the counter and buttons follow manual scrolling too.
     useEffect(() => {
         const list = scroller.current;
         if (!list) return;
-        const observer = new IntersectionObserver(
-            (entries) => entries.forEach((entry) => {
-                if (entry.isIntersecting) setCurrent(Number((entry.target as HTMLElement).dataset.index));
-            }),
-            { root: list, threshold: 0.6 },
-        );
-        Array.from(list.children).forEach((child) => observer.observe(child));
-        return () => observer.disconnect();
+        const update = () => {
+            const children = Array.from(list.children) as HTMLElement[];
+            const left = list.scrollLeft + children[0]?.offsetLeft;
+            let best = 0;
+            children.forEach((child, i) => {
+                if (Math.abs(child.offsetLeft - left) < Math.abs(children[best].offsetLeft - left)) best = i;
+            });
+            // At the end of the track the last moments can't reach the left edge, so count the end as the last one.
+            const atEnd = list.scrollLeft + list.clientWidth >= list.scrollWidth - 2;
+            setCurrent(atEnd && list.scrollLeft > 0 ? children.length - 1 : best);
+        };
+        update();
+        list.addEventListener('scroll', update, { passive: true });
+        return () => list.removeEventListener('scroll', update);
     }, [moments.length]);
 
+    // Scroll the track itself (not the page) so the chosen moment sits at its left edge.
     const go = useCallback((index: number) => {
-        const target = scroller.current?.children[index] as HTMLElement | undefined;
-        target?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
+        const list = scroller.current;
+        const children = list ? (Array.from(list.children) as HTMLElement[]) : [];
+        const target = children[index];
+        if (!list || !target) return;
+        list.scrollTo({ left: target.offsetLeft - children[0].offsetLeft, behavior: reducedMotion() ? 'auto' : 'smooth' });
     }, []);
 
     const onKey = (e: KeyboardEvent<HTMLOListElement>) => {
