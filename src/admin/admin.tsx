@@ -14,6 +14,9 @@ const formatDate = (value?: string) => {
 
 const photos = (count: number) => `${count} ${count === 1 ? 'photo' : 'photos'}`;
 
+/** A quarter turn clockwise from where the photo is now. */
+const turned = (image: AdminImage) => (image.rotation + 90) % 360;
+
 function Card({ image, selected, onSelect, onChange }: {
     image: AdminImage;
     selected: boolean;
@@ -25,11 +28,11 @@ function Card({ image, selected, onSelect, onChange }: {
     const [error, setError] = useState('');
     const [copied, setCopied] = useState(false);
 
-    const toggleHidden = async () => {
+    const change = async (changes: Parameters<typeof updateImage>[1]) => {
         setSaving(true);
         setError('');
         try {
-            onChange(await updateImage(image.id, { hidden: !image.hidden }));
+            onChange(await updateImage(image.id, changes));
         } catch (e) {
             setError(messageOf(e));
         }
@@ -77,9 +80,10 @@ function Card({ image, selected, onSelect, onChange }: {
                 {draft === null ? (
                     <>
                         <button type='button' className='admin__link' onClick={() => setDraft(image.description)}>Edit</button>
-                        <button type='button' className='admin__link' disabled={saving} onClick={toggleHidden}>
+                        <button type='button' className='admin__link' disabled={saving} onClick={() => change({ hidden: !image.hidden })}>
                             {image.hidden ? 'Show on site' : 'Hide'}
                         </button>
+                        <button type='button' className='admin__link' disabled={saving} onClick={() => change({ rotation: turned(image) })}>Rotate</button>
                         {!image.hidden && (
                             <button type='button' className='admin__link' onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
                         )}
@@ -98,10 +102,20 @@ function Card({ image, selected, onSelect, onChange }: {
     );
 }
 
+type Visibility = 'all' | 'shown' | 'hidden';
+const VISIBILITY_CHOICES: [Visibility, string][] = [['all', 'All'], ['shown', 'Shown'], ['hidden', 'Hidden']];
+
+// Stack names are free text, so a filter on one is stored as "=name" and cannot clash with these two.
+const ANY_STACK = 'any';
+const NO_STACK = 'none';
+const STACK_CHOICES: Record<string, string> = { [ANY_STACK]: 'All', [NO_STACK]: 'No stack' };
+
 export default function Admin() {
     const [images, setImages] = useState<AdminImage[] | null>(null);
     const [error, setError] = useState('');
     const [query, setQuery] = useState('');
+    const [visibility, setVisibility] = useState<Visibility>('all');
+    const [chosenStack, setChosenStackFilter] = useState(ANY_STACK);
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [progress, setProgress] = useState<{ verb: string; done: number; total: number } | null>(null);
     const [batchError, setBatchError] = useState('');
@@ -113,11 +127,25 @@ export default function Admin() {
         listImages().then(setImages).catch((e) => setError(messageOf(e)));
     }, []);
 
+    const stacks = [...new Set((images ?? []).flatMap((image) => image.stack ?? []))].sort((a, b) => a.localeCompare(b));
+    // A stack goes away with its last photo, and a filter on it would then hide everything.
+    const stackFilter = chosenStack in STACK_CHOICES || stacks.includes(chosenStack.slice(1)) ? chosenStack : ANY_STACK;
+
     const needle = query.trim().toLowerCase();
-    const shown = (images ?? []).filter((image) =>
+    const found = (images ?? []).filter((image) =>
         `${image.name} ${image.description} ${image.stack ?? ''}`.toLowerCase().includes(needle));
+    const inVisibility = (image: AdminImage, value: Visibility) => value === 'all' || image.hidden === (value === 'hidden');
+    const inStack = (image: AdminImage, value: string) =>
+        value === ANY_STACK || (value === NO_STACK ? !image.stack : image.stack === value.slice(1));
+    const shown = found.filter((image) => inVisibility(image, visibility) && inStack(image, stackFilter));
+    const filtered = needle !== '' || visibility !== 'all' || stackFilter !== ANY_STACK;
+    // Each count is what choosing that option would show, given the search and the other filter.
+    const countVisibility = (value: Visibility) => found.filter((image) => inVisibility(image, value) && inStack(image, stackFilter)).length;
+    const countStack = (value: string) => found.filter((image) => inVisibility(image, visibility) && inStack(image, value)).length;
+
     const allShownSelected = shown.length > 0 && shown.every((image) => selected.has(image.id));
-    const chosen = (images ?? []).filter((image) => selected.has(image.id));
+    // Only photos on screen: one can drop out of a filter while it is selected.
+    const chosen = shown.filter((image) => selected.has(image.id));
 
     const toggle = (ids: string[], on: boolean) => setSelected((current) => {
         const next = new Set(current);
@@ -125,14 +153,17 @@ export default function Admin() {
         return next;
     });
 
-    // Searching clears the selection, so a delete never includes photos that are out of sight.
+    // Changing what is listed clears the selection, so a delete never includes photos that are out of sight.
     const search = (value: string) => { setQuery(value); setSelected(new Set()); };
+    const filterVisibility = (value: Visibility) => { setVisibility(value); setSelected(new Set()); };
+    const filterStack = (value: string) => { setChosenStackFilter(value); setSelected(new Set()); };
+    const clearFilters = () => { search(''); setVisibility('all'); setChosenStackFilter(ANY_STACK); };
 
     const replace = (next: AdminImage) =>
         setImages((all) => all && all.map((other) => (other.id === next.id ? next : other)));
 
     // One request at a time, so a failure leaves exactly the photos that still need the change selected.
-    const forEachOf = async (targets: AdminImage[], verb: string, action: (image: AdminImage) => Promise<void>) => {
+    const forEachOf = async (targets: AdminImage[], verb: string, action: (image: AdminImage) => Promise<void>, keepSelected = false) => {
         setBatchError('');
         let failed = 0;
         let reason = '';
@@ -140,7 +171,7 @@ export default function Admin() {
             setProgress({ verb, done: i, total: targets.length });
             try {
                 await action(image);
-                toggle([image.id], false);
+                if (!keepSelected) toggle([image.id], false);
             } catch (e) {
                 failed += 1;
                 reason = messageOf(e);
@@ -158,12 +189,16 @@ export default function Admin() {
         });
     };
 
+    // They stay selected, so the same photos can take another turn.
+    const rotateChosen = () =>
+        void forEachOf(chosen, 'Rotating', async (image) => {
+            replace(await updateImage(image.id, { rotation: turned(image) }));
+        }, true);
+
     const setChosenHidden = (hidden: boolean) =>
         void forEachOf(chosen, hidden ? 'Hiding' : 'Showing', async (image) => {
             if (image.hidden !== hidden) replace(await updateImage(image.id, { hidden }));
         });
-
-    const stacks = [...new Set((images ?? []).flatMap((image) => image.stack ?? []))].sort((a, b) => a.localeCompare(b));
 
     const openStackDialog = () => {
         // Photos that already share a stack start from its name, which makes this the way to rename one.
@@ -179,7 +214,7 @@ export default function Admin() {
         });
     };
 
-    const hiddenCount = (images ?? []).filter((image) => image.hidden).length;
+    const hiddenCount = shown.filter((image) => image.hidden).length;
 
     return (
         <main className='admin wrap'>
@@ -201,9 +236,32 @@ export default function Admin() {
                         onUploaded={(image) => setImages((all) => [image, ...(all ?? [])])}
                     />
 
-                    <div className='admin__toolbar'>
+                    <div className='admin__filters'>
                         <input type='search' placeholder='Search by name, description or stack' aria-label='Search photos'
                             value={query} disabled={progress !== null} onChange={(e) => search(e.target.value)} />
+                        <label>
+                            Show
+                            <select value={visibility} disabled={progress !== null}
+                                onChange={(e) => filterVisibility(e.target.value as Visibility)}>
+                                {VISIBILITY_CHOICES.map(([value, label]) => (
+                                    <option key={value} value={value}>{label} ({countVisibility(value)})</option>
+                                ))}
+                            </select>
+                        </label>
+                        <label>
+                            Stack
+                            <select value={stackFilter} disabled={progress !== null} onChange={(e) => filterStack(e.target.value)}>
+                                {Object.entries(STACK_CHOICES).map(([value, label]) => (
+                                    <option key={value} value={value}>{label} ({countStack(value)})</option>
+                                ))}
+                                {stacks.map((stack) => (
+                                    <option key={stack} value={`=${stack}`}>{stack} ({countStack(`=${stack}`)})</option>
+                                ))}
+                            </select>
+                        </label>
+                    </div>
+
+                    <div className='admin__toolbar'>
                         <label className='admin__all'>
                             <input type='checkbox' checked={allShownSelected} disabled={shown.length === 0 || progress !== null}
                                 onChange={(e) => toggle(shown.map((image) => image.id), e.target.checked)} />
@@ -212,11 +270,15 @@ export default function Admin() {
                         <span className='admin__muted' aria-live='polite'>
                             {progress
                                 ? `${progress.verb} ${progress.done + 1} of ${progress.total}`
-                                : chosen.length > 0 ? `${chosen.length} of ${shown.length} selected` : `${photos(shown.length)}${hiddenCount > 0 && !needle ? `, ${hiddenCount} hidden` : ''}`}
+                                : chosen.length > 0 ? `${chosen.length} of ${shown.length} selected` : `${photos(shown.length)}${hiddenCount > 0 && visibility === 'all' ? `, ${hiddenCount} hidden` : ''}`}
                         </span>
                         <button type='button' className='admin__link' disabled={chosen.length === 0 || progress !== null}
                             onClick={openStackDialog}>
                             Stack
+                        </button>
+                        <button type='button' className='admin__link' disabled={chosen.length === 0 || progress !== null}
+                            onClick={rotateChosen}>
+                            Rotate
                         </button>
                         <button type='button' className='admin__link' disabled={chosen.length === 0 || progress !== null}
                             onClick={() => setChosenHidden(true)}>
@@ -234,7 +296,12 @@ export default function Admin() {
                     {batchError && <p className='admin__error' role='alert'>{batchError}</p>}
 
                     {shown.length === 0
-                        ? <p className='admin__muted'>{needle ? 'No photos match this search.' : 'There are no photos yet.'}</p>
+                        ? (
+                            <p className='admin__muted'>
+                                {filtered ? 'No photos match these filters. ' : 'There are no photos yet.'}
+                                {filtered && <button type='button' className='admin__link' onClick={clearFilters}>Clear filters</button>}
+                            </p>
+                        )
                         : (
                             <ul className='admin__grid'>
                                 {shown.map((image) => (

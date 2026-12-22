@@ -6,6 +6,7 @@ export type AdminImage = {
     createdAt?: string;
     hidden: boolean;
     stack?: string;
+    rotation: number;
 };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -29,7 +30,7 @@ export function uploadImage(file: Blob, name: string, description: string, hidde
     return call<{ image: AdminImage }>('images', { method: 'POST', body: form }).then((body) => body.image);
 }
 
-export const updateImage = (id: string, changes: { description?: string; hidden?: boolean; stack?: string | null }) =>
+export const updateImage = (id: string, changes: { description?: string; hidden?: boolean; stack?: string | null; rotation?: number }) =>
     call<{ image: AdminImage }>(`images/${id}`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
