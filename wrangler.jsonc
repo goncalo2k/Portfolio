@@ -42,7 +42,7 @@
 		"staging": {
 			"vars": {
 				"IMAGE_GALLERY_URL": "https://image-gallery.goncalo2k.com",
-				"SPOTIFY_PROVIDER_URL": "https://api.goncalo2k.com",
+				"SPOTIFY_PROVIDER_URL": "https://api-staging.goncalo2k.com",
 				"ACCESS_TEAM_DOMAIN": "https://goncalo2k03.cloudflareaccess.com"
 			},
 			"durable_objects": {
