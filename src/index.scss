@@ -67,11 +67,8 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.05; }
   &--flush-top { padding-top: 0; }
 }
 
+// The section's title, with its one-line intro right below.
 .section-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-  gap: 16px 48px;
-  align-items: end;
   margin-bottom: 36px;
 
   h2 {
@@ -81,9 +78,7 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.05; }
     color: var(--orange);
   }
 
-  p { margin: 0; color: var(--fog); max-width: 56ch; }
-
-  @media (max-width: 860px) { grid-template-columns: minmax(0, 1fr); }
+  p { margin: 10px 0 0; color: var(--fog); max-width: 56ch; }
 }
 
 .pill-button {
