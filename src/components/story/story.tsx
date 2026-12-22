@@ -45,16 +45,11 @@ function Moment({ moment, photos, onOpen }: {
     return (
         <li className='story__moment'>
             {/* A stack opens on its own photos, a single photo opens among all of them. */}
-            {own.length > 1 ? (
-                <StoryPile photos={own} onOpen={(at) => onOpen(own, at)} onFront={setFront} />
-            ) : own.length === 1 ? (
-                <button type='button' className='story__photo'
-                    onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); onOpen(photos, photos.indexOf(own[0])); }}
-                    aria-label={`Open photo: ${own[0].alt}`}>
-                    <img src={own[0].src} alt={own[0].alt} loading='lazy' decoding='async' />
-                </button>
+            {own.length > 0 ? (
+                <StoryPile photos={own} onFront={setFront}
+                    onOpen={(at) => (own.length > 1 ? onOpen(own, at) : onOpen(photos, photos.indexOf(own[0])))} />
             ) : (
-                <div className='story__photo story__photo--missing' aria-hidden='true' />
+                <div className='story__pile' aria-hidden='true' />
             )}
             {moment.when && <p className='story__when'>{moment.when}</p>}
             <h3 className='story__title'>{moment.title}</h3>

@@ -4,7 +4,7 @@
 .story {
     // Photos are 3:2, so their width also sets their height: on a laptop the bar, the photo and its text fit on
     // screen together. Never so narrow that two moments fit side by side, or the last ones could not be scrolled to.
-    --moment: max(52cqw, min(70cqw, 81vh));
+    --moment: max(52cqw, min(70cqw, 78vh));
     // The timeline above the photos and the space below it.
     --bar: 3px;
     --bar-gap: 20px;
@@ -35,44 +35,30 @@
         scroll-snap-align: start;
     }
 
-    &__photo {
-        all: unset;
-        display: block;
-        position: relative;
-        width: 100%;
-        aspect-ratio: 3 / 2;
-        border-radius: 14px;
-        overflow: hidden;
-        background: var(--line);
-        cursor: zoom-in;
-
-        img { display: block; width: 100%; height: 100%; object-fit: cover; }
-
-        &--missing { cursor: default; }
-    }
-
-    // A stack: one photo in front of the next ones, whose lower edges stick out like a pile of prints.
-    // It takes up the same space as a single photo, so the titles line up across moments.
+    // Room for the photos and, below them, for the edges of the ones underneath. The same for every moment,
+    // so the arrows, the titles and the page stay put whatever the photos' shapes.
     &__pile {
         --edge: 24px;
         position: relative;
-        width: 100%;
-        aspect-ratio: 3 / 2;
-        border-radius: 14px;
+        padding-bottom: var(--edge);
         // Photos that trade places move past the edges for a moment.
         overflow: clip;
+    }
+
+    &__stage {
+        position: relative;
+        aspect-ratio: 3 / 2;
         isolation: isolate;
     }
 
-    // Placed and animated by StoryPile.
+    // Each photo in its own shape, centred. Sized, placed and animated by StoryPile.
     &__card {
         position: absolute;
-        inset: 0 0 var(--edge);
+        inset: 0;
         display: block;
-        width: 100%;
-        height: calc(100% - var(--edge));
+        margin: auto;
+        object-fit: cover; // Only matters until the photo has loaded and its shape is known.
         border-radius: 14px;
-        object-fit: cover;
         background: var(--line);
         box-shadow: 0 0 0 3px var(--orange-tint);
         transition: transform 0.44s ease, opacity 0.2s ease;
@@ -82,8 +68,9 @@
     &__cover {
         all: unset;
         position: absolute;
-        inset: 0 0 var(--edge);
+        inset: 0;
         z-index: 5;
+        margin: auto;
         border-radius: 14px;
         cursor: zoom-in;
 
@@ -126,7 +113,7 @@
     }
 
     // Drawn inside the photo, so it follows the rounded corners and the track can't cut it off.
-    &__photo:focus-visible, &__cover:focus-visible {
+    &__cover:focus-visible {
         outline: none;
 
         &::after {
@@ -234,6 +221,6 @@
         user-select: none;
         cursor: grabbing;
 
-        .story__photo, .story__cover { cursor: grabbing; }
+        .story__cover { cursor: grabbing; }
     }
 }
