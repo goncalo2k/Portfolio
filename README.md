@@ -39,14 +39,14 @@ The project uses pnpm by default. If you prefer npm or yarn, delete the existing
 
 The Worker serves two public, read-only endpoints that the page polls. Both call upstream services server-side and cache briefly at the edge, so the browser never needs CORS access or tokens.
 
-- `GET /api/photos`: every photo from the image-gallery API (`IMAGE_GALLERY_URL`), cached for 5 minutes.
+- `GET /api/photos`: every visible photo from the image-gallery API (`IMAGE_GALLERY_URL`), cached for 5 minutes.
 - `GET /api/spotify/now-playing`: the current Spotify track from the provider's public `/spotify/currently-playing` (`SPOTIFY_PROVIDER_URL`), normalised to `{ status: "playing" | "paused" | "idle" | "offline", ... }` and cached for 15 seconds.
 
 Both URLs are plain `vars` in `wrangler.jsonc`. Never put the provider's admin token in a `VITE_` variable: those are built into the public bundle.
 
 ## Backoffice
 
-`/admin` uploads photos, edits their descriptions and deletes them, one or many at a time. The public site stays a single page and does not link to it. Photos are redrawn in the browser before they upload (2560 px at most, JPEG), which removes their location data.
+`/admin` uploads photos, edits their descriptions, hides them from the site and deletes them, one or many at a time. A hidden photo is only visible in the backoffice: the public list leaves it out and its direct link answers 404. The public site stays a single page and does not link to it. Photos are redrawn in the browser before they upload (2560 px at most, JPEG), which removes their location data.
 
 The page calls `/api/admin/*` on the Worker, which checks the Cloudflare Access sign-in and then calls the image-gallery API with a key that never reaches the browser. Until all of the setup below is done, those endpoints refuse every request.
 

@@ -4,6 +4,7 @@ export type AdminImage = {
     name: string;
     description: string;
     createdAt?: string;
+    hidden: boolean;
 };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -17,19 +18,20 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const listImages = () => call<{ images: AdminImage[] }>('images').then((body) => body.images);
 
-export function uploadImage(file: Blob, name: string, description: string) {
+export function uploadImage(file: Blob, name: string, description: string, hidden: boolean) {
     const form = new FormData();
     form.set('file', file, name);
     form.set('name', name);
     if (description.trim()) form.set('description', description.trim());
+    if (hidden) form.set('hidden', 'true');
     return call<{ image: AdminImage }>('images', { method: 'POST', body: form }).then((body) => body.image);
 }
 
-export const updateDescription = (id: string, description: string) =>
+export const updateImage = (id: string, changes: { description?: string; hidden?: boolean }) =>
     call<{ image: AdminImage }>(`images/${id}`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ description }),
+        body: JSON.stringify(changes),
     }).then((body) => body.image);
 
 export const deleteImage = (id: string) => call<{ id: string }>(`images/${id}`, { method: 'DELETE' });
