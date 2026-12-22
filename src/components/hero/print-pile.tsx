@@ -8,9 +8,26 @@ const SHOW_MS = 4500;
 const MOVE_MS = 1100;
 const MAX_PRINTS = 14;
 
-// Where each print lies, from the top one down: sideways and downwards on a pile 560px wide, and its tilt.
+// Where each print lies, from the top one down: sideways and downwards on a table of 560 by 500, and its tilt.
 const SPOTS = [[0, 0, -2], [30, 8, 6], [-34, 14, -8], [22, -18, 12], [-18, -20, -14]];
 const SHADE = [1, 0.86, 0.76, 0.68, 0.62];
+
+type Size = { w: number; h: number };
+
+/** How far apart the prints lie on a table of this size. */
+const spread = (table: Size) => Math.min(table.w / 560, table.h / 500);
+
+/** The tallest a print can be and still have its tilted corners on the table, wherever in the pile it lies. */
+function fitHeight(ratio: number, table: Size): number {
+    return Math.max(0, Math.min(...SPOTS.flatMap(([x, y, turn]) => {
+        const angle = (Math.abs(turn) * Math.PI) / 180;
+        const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+        return [
+            (table.h - 2 * Math.abs(y) * spread(table)) / (cos + ratio * sin),
+            (table.w - 2 * Math.abs(x) * spread(table)) / (ratio * cos + sin),
+        ];
+    })));
+}
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -37,7 +54,7 @@ export default function PrintPile() {
     const pile = useRef<HTMLDivElement>(null);
     const cards = useRef(new Map<string, HTMLElement>());
     const moving = useRef<Animation | null>(null);
-    const [size, setSize] = useState({ w: 0, h: 0 });
+    const [size, setSize] = useState<Size>({ w: 0, h: 0 });
     const [ratios, setRatios] = useState<Record<string, number>>({});
     const [shown, setShown] = useState({ top: 0, moved: false });
     const [held, setHeld] = useState(false);
@@ -65,7 +82,7 @@ export default function PrintPile() {
 
     const rest = (place: number) => {
         const [x, y, turn] = SPOTS[Math.min(place, SPOTS.length - 1)];
-        return `translate(${(x * size.w) / 560}px, ${(y * size.w) / 560}px) rotate(${turn}deg)`;
+        return `translate(${x * spread(size)}px, ${y * spread(size)}px) rotate(${turn}deg)`;
     };
     const old = prints[(top - 1 + count) % Math.max(count, 1)];
     const latest = useRef({ rest, old });
@@ -96,7 +113,7 @@ export default function PrintPile() {
                 // The ones that show, the next to join them, and the one on its way to the back.
                 if (place > SPOTS.length && place !== count - 1) return null;
                 const ratio = ratios[photo.id] ?? 1.5;
-                const h = Math.min(size.h * 0.88, (size.w * 0.8) / ratio);
+                const h = fitHeight(ratio, size);
                 return (
                     <img key={photo.id} ref={(el) => { if (el) cards.current.set(photo.id, el); else cards.current.delete(photo.id); }}
                         src={photo.src} alt={place === 0 ? photo.alt : ''} decoding='async'

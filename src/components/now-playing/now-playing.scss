@@ -84,7 +84,8 @@
     }
 
     &--playing &__bars i { animation: now-playing-bar 1.1s ease-in-out infinite; }
-    &--idle &__bars { opacity: 0.45; }
+    // Quiet and still unless a song is playing.
+    &:not(&--playing) &__bars { opacity: 0.45; }
 
     @media (max-width: 480px) {
         --cover: 96px;
