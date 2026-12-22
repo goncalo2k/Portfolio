@@ -4,21 +4,12 @@ import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import type { Photo } from '../../hooks/usePhotos';
 import type { StoryMoment } from '../../data/story';
 import { formatDetails } from '../../utils/photo-details';
-import { inStackOrder } from '../../utils/stack-order';
+import { momentPhotos } from './moment-photos';
 import StoryPile from './story-pile';
 import { useDragScroll } from './use-drag-scroll';
 import './story.scss';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// The moment's stack, in the order set in the backoffice. Until a stack has one, the moment's own photo goes first.
-function momentPhotos(moment: StoryMoment, photos: Photo[]): Photo[] {
-    const cover = photos.filter((p) => p.id === moment.photoId);
-    if (!moment.stack) return cover;
-    const stack = photos.filter((p) => p.stack === moment.stack);
-    if (stack.some((p) => p.stackPosition !== undefined)) return inStackOrder(stack);
-    return [...cover, ...stack.filter((p) => p.id !== moment.photoId)];
-}
 
 // The moment whose left edge is closest to the track's scroll position.
 function nearestMoment(list: HTMLElement) {
