@@ -35,8 +35,10 @@ export default function Hero() {
                             </p>
                         )}
                     </div>
-                    <PrintPile />
-                    <NowPlaying />
+                    <div className='hero__right'>
+                        <PrintPile />
+                        <NowPlaying />
+                    </div>
                 </div>
             </div>
         </header>
