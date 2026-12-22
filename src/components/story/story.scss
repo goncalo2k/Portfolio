@@ -2,6 +2,13 @@
 // The arrows beside it change moment, and the small ones in a photo's corner flip that moment's stack.
 // On phones the track runs to the screen edges so the next moment peeks in.
 .story {
+    // Photos are 3:2, so their width also sets their height: on a laptop the bar, the photo and its text fit on
+    // screen together. Never so narrow that two moments fit side by side, or the last ones could not be scrolled to.
+    --moment: max(52cqw, min(70cqw, 81vh));
+    // The timeline above the photos and the space below it.
+    --bar: 3px;
+    --bar-gap: 20px;
+
     position: relative;
     container-type: inline-size;
 
@@ -24,7 +31,7 @@
     }
 
     &__moment {
-        flex: 0 0 max(300px, 70%);
+        flex: 0 0 var(--moment);
         scroll-snap-align: start;
     }
 
@@ -155,13 +162,13 @@
 
     &__more { margin-top: 4px; }
 
-    &__nav { display: flex; align-items: center; margin-top: 16px; }
+    &__nav { display: flex; align-items: center; margin-bottom: var(--bar-gap); }
 
     // Plain arrows in the margins beside the photos, level with the middle of the photo.
     &__arrow {
         all: unset;
         position: absolute;
-        top: calc(max(300px, 70cqw) / 3);
+        top: calc(var(--bar) + var(--bar-gap) + var(--moment) / 3);
         display: grid;
         place-items: center;
         width: min(44px, var(--gutter));
@@ -180,7 +187,7 @@
     // Fills up as the story moves along, one part per moment.
     &__timeline {
         flex: 1;
-        height: 3px;
+        height: var(--bar);
         border-radius: 2px;
         overflow: hidden;
         background: color-mix(in srgb, var(--fog) 30%, transparent);
@@ -205,6 +212,8 @@
     }
 
     @media (max-width: 860px) {
+        --moment: max(52vw, min(85vw, 90vh));
+
         &__track {
             gap: 14px;
             margin-inline: calc(-1 * var(--gutter));
@@ -216,10 +225,9 @@
             &:focus-visible { outline-offset: -3px; }
         }
 
-        &__moment { flex-basis: 85vw; }
 
         // No room beside the photo, so the arrows go either side of the timeline.
-        &__nav { gap: 4px; margin: 4px -14px 0; }
+        &__nav { gap: 4px; margin: 0 -14px 8px; }
         &__arrow { position: static; width: 44px; height: 44px; transform: none; font-size: 26px; }
     }
 

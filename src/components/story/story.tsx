@@ -74,6 +74,22 @@ export default function Story({ moments, photos, onOpen }: {
 
     return (
         <div className='story'>
+            {moments.length > 1 && (
+                <div className='story__nav'>
+                    <button type='button' className='story__arrow story__arrow--prev' aria-label='Previous moment'
+                        disabled={current === 0} onClick={() => go(current - 1)}>
+                        <FiChevronLeft />
+                    </button>
+                    <div className='story__timeline' aria-hidden='true'>
+                        <div style={{ transform: `scaleX(${(current + 1) / moments.length})` }} />
+                    </div>
+                    <span className='story__position' aria-live='polite'>Moment {current + 1} of {moments.length}</span>
+                    <button type='button' className='story__arrow story__arrow--next' aria-label='Next moment'
+                        disabled={current === moments.length - 1} onClick={() => go(current + 1)}>
+                        <FiChevronRight />
+                    </button>
+                </div>
+            )}
             <ol ref={scroller} className='story__track' tabIndex={0} aria-label='Photo story' onKeyDown={onKey}>
                 {moments.map((moment, i) => {
                     const [photo, ...behind] = momentPhotos(moment, photos);
@@ -104,22 +120,6 @@ export default function Story({ moments, photos, onOpen }: {
                     );
                 })}
             </ol>
-            {moments.length > 1 && (
-                <div className='story__nav'>
-                    <button type='button' className='story__arrow story__arrow--prev' aria-label='Previous moment'
-                        disabled={current === 0} onClick={() => go(current - 1)}>
-                        <FiChevronLeft />
-                    </button>
-                    <div className='story__timeline' aria-hidden='true'>
-                        <div style={{ transform: `scaleX(${(current + 1) / moments.length})` }} />
-                    </div>
-                    <span className='story__position' aria-live='polite'>Moment {current + 1} of {moments.length}</span>
-                    <button type='button' className='story__arrow story__arrow--next' aria-label='Next moment'
-                        disabled={current === moments.length - 1} onClick={() => go(current + 1)}>
-                        <FiChevronRight />
-                    </button>
-                </div>
-            )}
         </div>
     );
 }
