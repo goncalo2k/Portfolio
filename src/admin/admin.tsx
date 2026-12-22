@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import type { DragEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { FiLayers } from 'react-icons/fi';
-import { deleteImage, listImages, messageOf, updateImage } from './api';
+import { deleteImage, listImages, messageOf, orderStack, updateImage } from './api';
 import type { AdminImage } from './api';
+import { inStackOrder } from '../utils/stack-order';
 import StackInput from './stack-input';
 import { matchStack } from './stack-names';
+import StackPlace from './stack-place';
 import Uploader from './uploader';
 import './admin.scss';
 
@@ -14,12 +18,17 @@ const formatDate = (value?: string) => {
 
 const photos = (count: number) => `${count} ${count === 1 ? 'photo' : 'photos'}`;
 
+// A type of its own, so files and text dragged over the list are left alone.
+const DRAG_TYPE = 'application/x-stack-photo';
+
 /** A quarter turn clockwise from where the photo is now. */
 const turned = (image: AdminImage) => (image.rotation + 90) % 360;
 
-function Card({ image, selected, onSelect, onChange }: {
+function Card({ image, selected, place, onSelect, onChange }: {
     image: AdminImage;
     selected: boolean;
+    /** Set while the list shows a single stack, which is when its order can be changed. */
+    place?: { index: number; count: number; isCover: boolean; onMove: (to: number) => void; onDropOn: (draggedId: string, after: boolean) => void };
     onSelect: () => void;
     onChange: (image: AdminImage) => void;
 }) {
@@ -27,6 +36,7 @@ function Card({ image, selected, onSelect, onChange }: {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [copied, setCopied] = useState(false);
+    const [dropSide, setDropSide] = useState<'before' | 'after' | null>(null);
 
     const change = async (changes: Parameters<typeof updateImage>[1]) => {
         setSaving(true);
@@ -57,13 +67,41 @@ function Card({ image, selected, onSelect, onChange }: {
         setTimeout(() => setCopied(false), 1500);
     };
 
+    const sideOf = (e: DragEvent<HTMLElement>) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        return e.clientX > box.left + box.width / 2 ? 'after' : 'before';
+    };
+    const onDragStart = (e: DragEvent<HTMLElement>) => {
+        e.dataTransfer.setData(DRAG_TYPE, image.id);
+        e.dataTransfer.effectAllowed = 'move';
+    };
+    const dropping = place && {
+        onDragOver: (e: DragEvent<HTMLElement>) => {
+            if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+            e.preventDefault();
+            setDropSide(sideOf(e));
+        },
+        onDragLeave: (e: DragEvent<HTMLElement>) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropSide(null);
+        },
+        onDrop: (e: DragEvent<HTMLElement>) => {
+            const id = e.dataTransfer.getData(DRAG_TYPE);
+            setDropSide(null);
+            if (!id) return;
+            e.preventDefault();
+            place.onDropOn(id, sideOf(e) === 'after');
+        },
+    };
+
     return (
-        <li className={`card${selected ? ' card--selected' : ''}${image.hidden ? ' card--hidden' : ''}`}>
-            <label className='card__photo'>
-                <img src={image.src} alt={image.description} loading='lazy' decoding='async' />
+        <li id={`photo-${image.id}`} {...dropping}
+            className={`card${selected ? ' card--selected' : ''}${image.hidden ? ' card--hidden' : ''}${place ? ' card--movable' : ''}${dropSide ? ` card--drop-${dropSide}` : ''}`}>
+            <label className='card__photo' draggable={Boolean(place)} onDragStart={onDragStart}>
+                <img draggable={false} src={image.src} alt={image.description} loading='lazy' decoding='async' />
                 <input type='checkbox' checked={selected} onChange={onSelect} aria-label={`Select ${image.name}`} />
-                {image.hidden && <span className='card__badge'>Hidden</span>}
+                {image.hidden ? <span className='card__badge'>Hidden</span> : place?.isCover && <span className='card__badge'>Cover</span>}
             </label>
+            {place && <StackPlace name={image.name} index={place.index} count={place.count} onMove={place.onMove} />}
             {draft === null ? (
                 <p className='card__description'>{image.description || <span className='admin__muted'>No description</span>}</p>
             ) : (
@@ -120,6 +158,8 @@ export default function Admin() {
     const [progress, setProgress] = useState<{ verb: string; done: number; total: number } | null>(null);
     const [batchError, setBatchError] = useState('');
     const [stackName, setStackName] = useState('');
+    const [orderState, setOrderState] = useState<'saving' | 'saved' | null>(null);
+    const saving = useRef<Promise<void>>(Promise.resolve());
     const dialog = useRef<HTMLDialogElement>(null);
     const stackDialog = useRef<HTMLDialogElement>(null);
 
@@ -137,7 +177,10 @@ export default function Admin() {
     const inVisibility = (image: AdminImage, value: Visibility) => value === 'all' || image.hidden === (value === 'hidden');
     const inStack = (image: AdminImage, value: string) =>
         value === ANY_STACK || (value === NO_STACK ? !image.stack : image.stack === value.slice(1));
-    const shown = found.filter((image) => inVisibility(image, visibility) && inStack(image, stackFilter));
+    const listed = found.filter((image) => inVisibility(image, visibility) && inStack(image, stackFilter));
+    const openStack = stackFilter in STACK_CHOICES ? null : stackFilter.slice(1);
+    const stackOrder = openStack === null ? [] : inStackOrder((images ?? []).filter((image) => image.stack === openStack));
+    const shown = openStack === null ? listed : stackOrder.filter((image) => listed.includes(image));
     const filtered = needle !== '' || visibility !== 'all' || stackFilter !== ANY_STACK;
     // Each count is what choosing that option would show, given the search and the other filter.
     const countVisibility = (value: Visibility) => found.filter((image) => inVisibility(image, value) && inStack(image, stackFilter)).length;
@@ -156,7 +199,7 @@ export default function Admin() {
     // Changing what is listed clears the selection, so a delete never includes photos that are out of sight.
     const search = (value: string) => { setQuery(value); setSelected(new Set()); };
     const filterVisibility = (value: Visibility) => { setVisibility(value); setSelected(new Set()); };
-    const filterStack = (value: string) => { setChosenStackFilter(value); setSelected(new Set()); };
+    const filterStack = (value: string) => { setChosenStackFilter(value); setOrderState(null); setSelected(new Set()); };
     const clearFilters = () => { search(''); setVisibility('all'); setChosenStackFilter(ANY_STACK); };
 
     const replace = (next: AdminImage) =>
@@ -179,6 +222,44 @@ export default function Admin() {
         }
         setProgress(null);
         if (failed) setBatchError(`${photos(failed)} could not be changed. ${reason}`);
+    };
+
+    // Every save carries the whole order and waits for the one before, so quick moves end on the last one made.
+    const saveOrder = (stack: string, ids: string[]) => {
+        const places = new Map(ids.map((id, i) => [id, i]));
+        setImages((all) => all && all.map((image) => (places.has(image.id) ? { ...image, stackPosition: places.get(image.id) } : image)));
+        setBatchError('');
+        setOrderState('saving');
+        const save = saving.current.then(() => orderStack(stack, ids)).then(
+            () => { if (saving.current === save) setOrderState('saved'); },
+            async (e) => {
+                setOrderState(null);
+                setBatchError(`The order was not saved. ${messageOf(e)}`);
+                await listImages().then(setImages).catch(() => undefined);
+            },
+        );
+        saving.current = save;
+        return save;
+    };
+
+    const move = (id: string, to: number) => {
+        const ids = stackOrder.map((image) => image.id);
+        const from = ids.indexOf(id);
+        if (openStack === null || from < 0 || from === to) return;
+        ids.splice(to, 0, ...ids.splice(from, 1));
+
+        // Moving a card in the page takes the focus off its button, so put it back for the next press.
+        const control = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.move : undefined;
+        flushSync(() => void saveOrder(openStack, ids));
+        const card = document.getElementById(`photo-${id}`);
+        const button = card?.querySelector<HTMLButtonElement>(`[data-move='${control}']:not(:disabled)`) ?? null;
+        if (control === 'back' || control === 'on') (button ?? card?.querySelector<HTMLElement>('.card__place button:not(:disabled)'))?.focus();
+    };
+
+    // Dropping counts from the photo it lands beside, so it also works while hidden ones are filtered out.
+    const dropOn = (targetId: string, draggedId: string, after: boolean) => {
+        const rest = stackOrder.map((image) => image.id).filter((id) => id !== draggedId);
+        if (draggedId !== targetId) move(draggedId, rest.indexOf(targetId) + (after ? 1 : 0));
     };
 
     const removeChosen = () => {
@@ -209,9 +290,12 @@ export default function Admin() {
 
     const setChosenStack = (stack: string | null) => {
         stackDialog.current?.close();
+        // A whole stack given a new name keeps its order, which changing stacks would otherwise clear.
+        const renamed = stack !== null && openStack !== null && !stacks.includes(stack) && chosen.length === stackOrder.length;
+        const ids = chosen.map((image) => image.id);
         void forEachOf(chosen, stack ? 'Stacking' : 'Unstacking', async (image) => {
             if ((image.stack ?? null) !== stack) replace(await updateImage(image.id, { stack }));
-        });
+        }).then(() => (renamed ? saveOrder(stack, ids) : undefined));
     };
 
     const hiddenCount = shown.filter((image) => image.hidden).length;
@@ -293,6 +377,12 @@ export default function Admin() {
                             Delete
                         </button>
                     </div>
+                    {openStack !== null && shown.length > 1 && (
+                        <p className='admin__muted admin__hint'>
+                            The first photo is the cover. Drag photos to reorder them, or use the arrows and numbers.
+                            <span aria-live='polite'>{orderState === 'saving' ? ' Saving the order.' : orderState === 'saved' ? ' Order saved.' : ''}</span>
+                        </p>
+                    )}
                     {batchError && <p className='admin__error' role='alert'>{batchError}</p>}
 
                     {shown.length === 0
@@ -306,6 +396,13 @@ export default function Admin() {
                             <ul className='admin__grid'>
                                 {shown.map((image) => (
                                     <Card key={image.id} image={image} selected={selected.has(image.id)}
+                                        place={openStack === null || progress !== null ? undefined : {
+                                            index: stackOrder.indexOf(image),
+                                            count: stackOrder.length,
+                                            isCover: image === stackOrder.find((other) => !other.hidden),
+                                            onMove: (to) => move(image.id, to),
+                                            onDropOn: (draggedId, after) => dropOn(image.id, draggedId, after),
+                                        }}
                                         onSelect={() => progress === null && toggle([image.id], !selected.has(image.id))}
                                         onChange={replace} />
                                 ))}

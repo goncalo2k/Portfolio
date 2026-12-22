@@ -6,6 +6,7 @@ export type Photo = {
     alt: string;
     takenAt?: string;
     stack?: string;
+    stackPosition?: number;
 };
 
 type State = { status: 'loading' | 'ready' | 'error'; photos: Photo[] };

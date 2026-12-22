@@ -17,7 +17,10 @@ export type StoryMoment = {
     title: string;
     text: string;
     when?: string;
-    /** A stack from the backoffice. Its photos sit behind this one and open with it. */
+    /**
+     * A stack from the backoffice, shown in the order set there. Its first photo is the cover:
+     * `photoId` only leads a stack that has not been put in order yet.
+     */
     stack?: string;
     /** Text for single photos in the stack, by photo id, shown instead of `text` while that photo is in front. */
     captions?: Record<string, string>;

@@ -6,6 +6,7 @@ export type AdminImage = {
     createdAt?: string;
     hidden: boolean;
     stack?: string;
+    stackPosition?: number;
     rotation: number;
 };
 
@@ -36,6 +37,14 @@ export const updateImage = (id: string, changes: { description?: string; hidden?
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(changes),
     }).then((body) => body.image);
+
+/** Saves the order of a stack: the ids of its photos, first one first. */
+export const orderStack = (stack: string, ids: string[]) =>
+    call<object>('images/order', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ stack, ids }),
+    });
 
 export const deleteImage = (id: string) => call<{ id: string }>(`images/${id}`, { method: 'DELETE' });
 

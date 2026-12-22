@@ -3,17 +3,20 @@ import type { KeyboardEvent } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import type { Photo } from '../../hooks/usePhotos';
 import type { StoryMoment } from '../../data/story';
+import { inStackOrder } from '../../utils/stack-order';
 import StoryPile from './story-pile';
 import { useDragScroll } from './use-drag-scroll';
 import './story.scss';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// The moment's cover, followed by the rest of its stack. A missing cover falls back to the stack's newest photo.
+// The moment's stack, in the order set in the backoffice. Until a stack has one, the moment's own photo goes first.
 function momentPhotos(moment: StoryMoment, photos: Photo[]): Photo[] {
     const cover = photos.filter((p) => p.id === moment.photoId);
     if (!moment.stack) return cover;
-    return [...cover, ...photos.filter((p) => p.stack === moment.stack && p.id !== moment.photoId)];
+    const stack = photos.filter((p) => p.stack === moment.stack);
+    if (stack.some((p) => p.stackPosition !== undefined)) return inStackOrder(stack);
+    return [...cover, ...stack.filter((p) => p.id !== moment.photoId)];
 }
 
 // The moment whose left edge is closest to the track's scroll position.
