@@ -40,16 +40,18 @@ function Stack({ tech, skills }: { tech: string[]; skills: string[] }) {
     );
 }
 
-// The company's logo on a white tile, or its first letter when there is no logo or it fails to load.
-function CompanyLogo({ company, src }: { company: string; src?: string }) {
+// The company's logo, with a light version for dark mode when there is one.
+// Its first letter stands in when there is no logo or it fails to load.
+function CompanyLogo({ company, src, darkSrc }: { company: string; src?: string; darkSrc?: string }) {
     const [failed, setFailed] = useState(false);
     if (!src || failed) {
         return <span className='job__logo job__logo--monogram' aria-hidden='true'>{company.charAt(0)}</span>;
     }
     return (
-        <span className='job__logo'>
-            <img src={src} alt='' width='28' height='28' onError={() => setFailed(true)} />
-        </span>
+        <picture className='job__logo'>
+            {darkSrc && <source srcSet={darkSrc} media='(prefers-color-scheme: dark)' />}
+            <img src={src} alt='' height='40' onError={() => setFailed(true)} />
+        </picture>
     );
 }
 
@@ -60,7 +62,7 @@ function Job({ job }: { job: Experience }) {
             <div className='job__when'>{period(job)}</div>
             <div>
                 <div className='job__head'>
-                    <CompanyLogo company={job.company} src={job.companyLogoUrl} />
+                    <CompanyLogo company={job.company} src={job.companyLogoUrl} darkSrc={job.companyLogoDarkUrl} />
                     <div>
                         <h3 className='job__title'>
                             {job.position}

@@ -2,6 +2,8 @@ export interface Experience {
     id: string;
     company: string;
     companyLogoUrl?: string;
+    /** Optional version of the logo drawn for dark backgrounds. */
+    companyLogoDarkUrl?: string;
     position: string;
     startDate: string;
     endDate: string;
