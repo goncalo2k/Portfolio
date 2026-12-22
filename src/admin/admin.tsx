@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { FiLayers } from 'react-icons/fi';
 import { deleteImage, listImages, messageOf, updateImage } from './api';
 import type { AdminImage } from './api';
+import StackInput from './stack-input';
+import { matchStack } from './stack-names';
 import Uploader from './uploader';
 import './admin.scss';
 
@@ -65,6 +68,7 @@ function Card({ image, selected, onSelect, onChange }: {
                     value={draft} disabled={saving} onChange={(e) => setDraft(e.target.value)} />
             )}
             {error && <span className='admin__error' role='alert'>{error}</span>}
+            {image.stack && <p className='card__stack'><FiLayers aria-hidden /> {image.stack}</p>}
             <p className='card__meta'>
                 <span title={image.name}>{image.name}</span>
                 <span>Added {formatDate(image.createdAt)}</span>
@@ -101,7 +105,9 @@ export default function Admin() {
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [progress, setProgress] = useState<{ verb: string; done: number; total: number } | null>(null);
     const [batchError, setBatchError] = useState('');
+    const [stackName, setStackName] = useState('');
     const dialog = useRef<HTMLDialogElement>(null);
+    const stackDialog = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
         listImages().then(setImages).catch((e) => setError(messageOf(e)));
@@ -109,7 +115,7 @@ export default function Admin() {
 
     const needle = query.trim().toLowerCase();
     const shown = (images ?? []).filter((image) =>
-        `${image.name} ${image.description}`.toLowerCase().includes(needle));
+        `${image.name} ${image.description} ${image.stack ?? ''}`.toLowerCase().includes(needle));
     const allShownSelected = shown.length > 0 && shown.every((image) => selected.has(image.id));
     const chosen = (images ?? []).filter((image) => selected.has(image.id));
 
@@ -157,6 +163,22 @@ export default function Admin() {
             if (image.hidden !== hidden) replace(await updateImage(image.id, { hidden }));
         });
 
+    const stacks = [...new Set((images ?? []).flatMap((image) => image.stack ?? []))].sort((a, b) => a.localeCompare(b));
+
+    const openStackDialog = () => {
+        // Photos that already share a stack start from its name, which makes this the way to rename one.
+        const names = new Set(chosen.map((image) => image.stack));
+        setStackName((names.size === 1 && chosen[0].stack) || '');
+        stackDialog.current?.showModal();
+    };
+
+    const setChosenStack = (stack: string | null) => {
+        stackDialog.current?.close();
+        void forEachOf(chosen, stack ? 'Stacking' : 'Unstacking', async (image) => {
+            if ((image.stack ?? null) !== stack) replace(await updateImage(image.id, { stack }));
+        });
+    };
+
     const hiddenCount = (images ?? []).filter((image) => image.hidden).length;
 
     return (
@@ -175,11 +197,12 @@ export default function Admin() {
                 <>
                     <Uploader
                         takenNames={images.map((image) => image.name)}
+                        stacks={stacks}
                         onUploaded={(image) => setImages((all) => [image, ...(all ?? [])])}
                     />
 
                     <div className='admin__toolbar'>
-                        <input type='search' placeholder='Search by name or description' aria-label='Search photos'
+                        <input type='search' placeholder='Search by name, description or stack' aria-label='Search photos'
                             value={query} disabled={progress !== null} onChange={(e) => search(e.target.value)} />
                         <label className='admin__all'>
                             <input type='checkbox' checked={allShownSelected} disabled={shown.length === 0 || progress !== null}
@@ -191,6 +214,10 @@ export default function Admin() {
                                 ? `${progress.verb} ${progress.done + 1} of ${progress.total}`
                                 : chosen.length > 0 ? `${chosen.length} of ${shown.length} selected` : `${photos(shown.length)}${hiddenCount > 0 && !needle ? `, ${hiddenCount} hidden` : ''}`}
                         </span>
+                        <button type='button' className='admin__link' disabled={chosen.length === 0 || progress !== null}
+                            onClick={openStackDialog}>
+                            Stack
+                        </button>
                         <button type='button' className='admin__link' disabled={chosen.length === 0 || progress !== null}
                             onClick={() => setChosenHidden(true)}>
                             Hide
@@ -220,10 +247,25 @@ export default function Admin() {
                 </>
             )}
 
+            <dialog ref={stackDialog} className='admin__dialog' aria-labelledby='stack-title'>
+                <form onSubmit={(e) => { e.preventDefault(); if (stackName.trim()) setChosenStack(matchStack(stackName, stacks)); }}>
+                    <h2 id='stack-title'>Put {photos(chosen.length)} in a stack</h2>
+                    <p>Choose a stack or type a new name. A photo can be in one stack at a time.</p>
+                    <StackInput label='Stack name' placeholder='Landscapes and trips' value={stackName} stacks={stacks} onChange={setStackName} />
+                    <div className='admin__dialog-actions'>
+                        <button type='button' className='admin__link' onClick={() => stackDialog.current?.close()}>Cancel</button>
+                        {chosen.some((image) => image.stack) && (
+                            <button type='button' className='admin__link' onClick={() => setChosenStack(null)}>Take out of stack</button>
+                        )}
+                        <button type='submit' className='pill-button' disabled={!stackName.trim()}>Save</button>
+                    </div>
+                </form>
+            </dialog>
+
             <dialog ref={dialog} className='admin__dialog' aria-labelledby='delete-title'>
                 <h2 id='delete-title'>Delete {photos(chosen.length)}?</h2>
                 <p>They disappear from the site and cannot be recovered.</p>
-                <div>
+                <div className='admin__dialog-actions'>
                     <button type='button' className='admin__link' autoFocus onClick={() => dialog.current?.close()}>Cancel</button>
                     <button type='button' className='pill-button admin__delete' onClick={removeChosen}>Delete {photos(chosen.length)}</button>
                 </div>
