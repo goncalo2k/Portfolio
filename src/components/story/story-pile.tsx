@@ -41,7 +41,7 @@ export default function StoryPile({ photos, onOpen }: {
                 <img key={under.length - i} className={`story__under story__under--${under.length - i}`} src={photo.src} alt=''
                     loading='lazy' decoding='async' />
             ))}
-            <button ref={cover} type='button' className='story__cover' aria-label={`Open photo: ${photos[index].alt}`} onKeyDown={onKey}
+            <button ref={cover} type='button' className='story__cover' aria-label={`Open photo, ${index + 1} of ${count}: ${photos[index].alt}`} onKeyDown={onKey}
                 onClick={(e) => {
                     // After a mouse click, leave no focus ring behind when the enlarged photo closes.
                     if (e.detail > 0) e.currentTarget.blur();

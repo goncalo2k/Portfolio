@@ -93,15 +93,14 @@ export default function Story({ moments, photos, onOpen }: {
             <ol ref={scroller} className='story__track' tabIndex={0} aria-label='Photo story' onKeyDown={onKey}>
                 {moments.map((moment, i) => {
                     const [photo, ...behind] = momentPhotos(moment, photos);
-                    // A stack opens on its own photos, a single photo opens among all of them.
-                    const open = () => (behind.length > 0 ? onOpen([photo, ...behind], 0) : onOpen(photos, photos.indexOf(photo)));
                     return (
                         <li key={moment.id} className='story__moment' data-index={i}>
+                            {/* A stack opens on its own photos, a single photo opens among all of them. */}
                             {photo && behind.length > 0 ? (
                                 <StoryPile photos={[photo, ...behind]} onOpen={(at) => onOpen([photo, ...behind], at)} />
                             ) : photo ? (
                                 <button type='button' className='story__photo'
-                                    onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); open(); }}
+                                    onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); onOpen(photos, photos.indexOf(photo)); }}
                                     aria-label={`Open photo: ${photo.alt}`}>
                                     <img src={photo.src} alt={photo.alt} loading='lazy' decoding='async' />
                                 </button>
@@ -111,11 +110,6 @@ export default function Story({ moments, photos, onOpen }: {
                             {moment.when && <p className='story__when'>{moment.when}</p>}
                             <h3 className='story__title'>{moment.title}</h3>
                             <p className='story__text'>{moment.text}</p>
-                            {photo && behind.length > 0 && (
-                                <button type='button' className='text-link story__more' onClick={open}>
-                                    See {behind.length} more {behind.length === 1 ? 'photo' : 'photos'}
-                                </button>
-                            )}
                         </li>
                     );
                 })}
