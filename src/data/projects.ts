@@ -21,8 +21,8 @@ export const projects: Project[] = [
         codeUrl: "https://github.com/goncalo2k/Portfolio",
         image: GiSteampunkGoggles,
         description:
-            "This page: a 3D camera intro, live Spotify status and my film photos.",
-        technologies: ['React', 'react-three-fiber', 'Vite', 'Sass', 'Spotify API', 'Cloudflare Workers']
+            "This page: live Spotify status, my work and my film photos.",
+        technologies: ['React', 'Vite', 'Sass', 'Spotify API', 'Cloudflare Workers']
     },
     {
         id: "image-gallery",

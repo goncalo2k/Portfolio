@@ -14,7 +14,7 @@ export type SkillArea = keyof typeof skillAreas;
 const areaOf: Record<string, SkillArea> = {
     TypeScript: 'lang', JavaScript: 'lang', Java: 'lang',
     Angular: 'frontend', React: 'frontend', 'Next.js': 'frontend', Flutter: 'frontend',
-    Sass: 'frontend', 'react-three-fiber': 'frontend', Vite: 'frontend',
+    Sass: 'frontend', Vite: 'frontend',
     'Spring Boot': 'backend', 'Node.js': 'backend', NestJS: 'backend', Kafka: 'backend',
     MCP: 'backend', 'JWT-based Authentication': 'backend',
     PostgreSQL: 'data', MongoDB: 'data', 'AWS DynamoDB': 'data', Redis: 'data', D1: 'data',
