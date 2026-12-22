@@ -4,7 +4,9 @@ export type Photo = {
     id: string;
     src: string;
     alt: string;
-    takenAt?: string;
+    /** As exactly as it is known: 2019, 2019-06 or 2019-06-14. */
+    takenOn?: string;
+    location?: string;
     stack?: string;
     stackPosition?: number;
 };

@@ -3,10 +3,13 @@ import type { DragEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { FiLayers } from 'react-icons/fi';
 import { deleteImage, listImages, messageOf, orderStack, updateImage } from './api';
-import type { AdminImage } from './api';
+import type { AdminImage, ImageChanges } from './api';
+import { formatDetails } from '../utils/photo-details';
+import DateInput from './date-input';
+import DetailsDialog from './details-dialog';
 import { inStackOrder } from '../utils/stack-order';
-import StackInput from './stack-input';
-import { matchStack } from './stack-names';
+import { matchName } from './match-name';
+import SuggestInput from './suggest-input';
 import StackPlace from './stack-place';
 import Uploader from './uploader';
 import './admin.scss';
@@ -21,44 +24,58 @@ const photos = (count: number) => `${count} ${count === 1 ? 'photo' : 'photos'}`
 // A type of its own, so files and text dragged over the list are left alone.
 const DRAG_TYPE = 'application/x-stack-photo';
 
+/** What is being edited on a card. The date is null while its year is only partly typed. */
+type Draft = { description: string; takenOn: string | null; location: string };
+
+function changesIn(draft: Draft, image: AdminImage, locations: string[]): ImageChanges {
+    const description = draft.description.trim();
+    const location = matchName(draft.location, locations);
+    return {
+        ...(description && description !== image.description && { description }),
+        ...(draft.takenOn !== null && draft.takenOn !== (image.takenOn ?? '') && { takenOn: draft.takenOn || null }),
+        ...(location !== (image.location ?? '') && { location: location || null }),
+    };
+}
+
 /** A quarter turn clockwise from where the photo is now. */
 const turned = (image: AdminImage) => (image.rotation + 90) % 360;
 
-function Card({ image, selected, place, onSelect, onChange }: {
+function Card({ image, selected, place, locations, onSelect, onChange }: {
     image: AdminImage;
+    /** Places already in use, offered while typing. */
+    locations: string[];
     selected: boolean;
     /** Set while the list shows a single stack, which is when its order can be changed. */
     place?: { index: number; count: number; isCover: boolean; onMove: (to: number) => void; onDropOn: (draggedId: string, after: boolean) => void };
     onSelect: () => void;
     onChange: (image: AdminImage) => void;
 }) {
-    const [draft, setDraft] = useState<string | null>(null);
+    const [draft, setDraft] = useState<Draft | null>(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [copied, setCopied] = useState(false);
     const [dropSide, setDropSide] = useState<'before' | 'after' | null>(null);
 
-    const change = async (changes: Parameters<typeof updateImage>[1]) => {
+    const change = async (changes: ImageChanges) => {
         setSaving(true);
         setError('');
         try {
             onChange(await updateImage(image.id, changes));
+            return true;
         } catch (e) {
             setError(messageOf(e));
+            return false;
+        } finally {
+            setSaving(false);
         }
-        setSaving(false);
     };
 
+    const edits = draft ? changesIn(draft, image, locations) : {};
+    // A description can be left blank only where there was none, because the gallery cannot empty one.
+    const canSave = draft !== null && draft.takenOn !== null && (draft.description.trim() !== '' || !image.description);
+
     const save = async () => {
-        setSaving(true);
-        setError('');
-        try {
-            onChange(await updateImage(image.id, { description: draft ?? '' }));
-            setDraft(null);
-        } catch (e) {
-            setError(messageOf(e));
-        }
-        setSaving(false);
+        if (Object.keys(edits).length === 0 || await change(edits)) setDraft(null);
     };
 
     const copy = async () => {
@@ -106,8 +123,15 @@ function Card({ image, selected, place, onSelect, onChange }: {
                 <p className='card__description'>{image.description || <span className='admin__muted'>No description</span>}</p>
             ) : (
                 <textarea rows={4} maxLength={1000} autoFocus aria-label={`Description of ${image.name}`}
-                    value={draft} disabled={saving} onChange={(e) => setDraft(e.target.value)} />
+                    value={draft.description} disabled={saving} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
             )}
+            {draft ? (
+                <div className='admin__fields'>
+                    <DateInput initial={image.takenOn ?? ''} disabled={saving} onChange={(takenOn) => setDraft({ ...draft, takenOn })} />
+                    <SuggestInput label={`Location of ${image.name}`} placeholder='Place, such as Lisbon' value={draft.location}
+                        options={locations} maxLength={80} disabled={saving} onChange={(location) => setDraft({ ...draft, location })} />
+                </div>
+            ) : formatDetails(image) && <p className='card__details'>{formatDetails(image)}</p>}
             {error && <span className='admin__error' role='alert'>{error}</span>}
             {image.stack && <p className='card__stack'><FiLayers aria-hidden /> {image.stack}</p>}
             <p className='card__meta'>
@@ -117,7 +141,7 @@ function Card({ image, selected, place, onSelect, onChange }: {
             <div className='card__actions'>
                 {draft === null ? (
                     <>
-                        <button type='button' className='admin__link' onClick={() => setDraft(image.description)}>Edit</button>
+                        <button type='button' className='admin__link' onClick={() => setDraft({ description: image.description, takenOn: image.takenOn ?? '', location: image.location ?? '' })}>Edit</button>
                         <button type='button' className='admin__link' disabled={saving} onClick={() => change({ hidden: !image.hidden })}>
                             {image.hidden ? 'Show on site' : 'Hide'}
                         </button>
@@ -128,7 +152,7 @@ function Card({ image, selected, place, onSelect, onChange }: {
                     </>
                 ) : (
                     <>
-                        <button type='button' className='admin__link' disabled={saving || !draft.trim()} onClick={save}>
+                        <button type='button' className='admin__link' disabled={saving || !canSave} onClick={save}>
                             {saving ? 'Saving' : 'Save'}
                         </button>
                         <button type='button' className='admin__link' disabled={saving}
@@ -158,13 +182,17 @@ export default function Admin() {
     const [progress, setProgress] = useState<{ verb: string; done: number; total: number } | null>(null);
     const [batchError, setBatchError] = useState('');
     const [stackName, setStackName] = useState('');
+    const [editingDetails, setEditingDetails] = useState(false);
     const [orderState, setOrderState] = useState<'saving' | 'saved' | null>(null);
     const saving = useRef<Promise<void>>(Promise.resolve());
     const dialog = useRef<HTMLDialogElement>(null);
     const stackDialog = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
-        listImages().then(setImages).catch((e) => setError(messageOf(e)));
+        // A second, slower answer must not undo edits made since the first one.
+        let current = true;
+        listImages().then((all) => { if (current) setImages(all); }).catch((e) => { if (current) setError(messageOf(e)); });
+        return () => { current = false; };
     }, []);
 
     const stacks = [...new Set((images ?? []).flatMap((image) => image.stack ?? []))].sort((a, b) => a.localeCompare(b));
@@ -173,7 +201,7 @@ export default function Admin() {
 
     const needle = query.trim().toLowerCase();
     const found = (images ?? []).filter((image) =>
-        `${image.name} ${image.description} ${image.stack ?? ''}`.toLowerCase().includes(needle));
+        `${image.name} ${image.description} ${image.stack ?? ''} ${formatDetails(image)}`.toLowerCase().includes(needle));
     const inVisibility = (image: AdminImage, value: Visibility) => value === 'all' || image.hidden === (value === 'hidden');
     const inStack = (image: AdminImage, value: string) =>
         value === ANY_STACK || (value === NO_STACK ? !image.stack : image.stack === value.slice(1));
@@ -222,6 +250,13 @@ export default function Admin() {
         }
         setProgress(null);
         if (failed) setBatchError(`${photos(failed)} could not be changed. ${reason}`);
+    };
+
+    const locations = [...new Set((images ?? []).flatMap((image) => image.location ?? []))].sort((a, b) => a.localeCompare(b));
+
+    const setChosenDetails = (changes: ImageChanges) => {
+        setEditingDetails(false);
+        void forEachOf(chosen, 'Saving', async (image) => replace(await updateImage(image.id, changes)), true);
     };
 
     // Every save carries the whole order and waits for the one before, so quick moves end on the last one made.
@@ -321,7 +356,7 @@ export default function Admin() {
                     />
 
                     <div className='admin__filters'>
-                        <input type='search' placeholder='Search by name, description or stack' aria-label='Search photos'
+                        <input type='search' placeholder='Search by description, stack, place or date' aria-label='Search photos'
                             value={query} disabled={progress !== null} onChange={(e) => search(e.target.value)} />
                         <label>
                             Show
@@ -361,6 +396,10 @@ export default function Admin() {
                             Stack
                         </button>
                         <button type='button' className='admin__link' disabled={chosen.length === 0 || progress !== null}
+                            onClick={() => setEditingDetails(true)}>
+                            Date and place
+                        </button>
+                        <button type='button' className='admin__link' disabled={chosen.length === 0 || progress !== null}
                             onClick={rotateChosen}>
                             Rotate
                         </button>
@@ -395,7 +434,7 @@ export default function Admin() {
                         : (
                             <ul className='admin__grid'>
                                 {shown.map((image) => (
-                                    <Card key={image.id} image={image} selected={selected.has(image.id)}
+                                    <Card key={image.id} image={image} locations={locations} selected={selected.has(image.id)}
                                         place={openStack === null || progress !== null ? undefined : {
                                             index: stackOrder.indexOf(image),
                                             count: stackOrder.length,
@@ -411,11 +450,16 @@ export default function Admin() {
                 </>
             )}
 
+            {editingDetails && (
+                <DetailsDialog images={chosen} title={`Date and place of ${photos(chosen.length)}`} locations={locations}
+                    onSave={setChosenDetails} onClose={() => setEditingDetails(false)} />
+            )}
+
             <dialog ref={stackDialog} className='admin__dialog' aria-labelledby='stack-title'>
-                <form onSubmit={(e) => { e.preventDefault(); if (stackName.trim()) setChosenStack(matchStack(stackName, stacks)); }}>
+                <form onSubmit={(e) => { e.preventDefault(); if (stackName.trim()) setChosenStack(matchName(stackName, stacks)); }}>
                     <h2 id='stack-title'>Put {photos(chosen.length)} in a stack</h2>
                     <p>Choose a stack or type a new name. A photo can be in one stack at a time.</p>
-                    <StackInput label='Stack name' placeholder='Landscapes and trips' value={stackName} stacks={stacks} onChange={setStackName} />
+                    <SuggestInput label='Stack name' placeholder='Landscapes and trips' value={stackName} options={stacks} maxLength={60} onChange={setStackName} />
                     <div className='admin__dialog-actions'>
                         <button type='button' className='admin__link' onClick={() => stackDialog.current?.close()}>Cancel</button>
                         {chosen.some((image) => image.stack) && (

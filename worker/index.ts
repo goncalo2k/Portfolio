@@ -21,6 +21,8 @@ type GalleryImage = {
 	stack?: string;
 	stackPosition?: number;
 	rotation?: number;
+	takenOn?: string;
+	location?: string;
 };
 
 type GalleryList = { data?: GalleryImage[]; total?: number };
@@ -29,7 +31,9 @@ export type Photo = {
 	id: string;
 	src: string;
 	alt: string;
-	takenAt?: string;
+	/** As exactly as it is known: 2019, 2019-06 or 2019-06-14. */
+	takenOn?: string;
+	location?: string;
 	stack?: string;
 	stackPosition?: number;
 };
@@ -79,7 +83,8 @@ async function listPhotos(request: Request, env: ServiceEnv, ctx: ExecutionConte
 			id: img.id!,
 			src: photoUrl(env, base, img.id!, img.rotation),
 			alt: img.description || img.name || "Analog photograph",
-			takenAt: img.createdAt,
+			takenOn: img.takenOn,
+			location: img.location,
 			stack: img.stack,
 			stackPosition: img.stackPosition,
 		}));

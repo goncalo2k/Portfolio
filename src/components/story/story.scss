@@ -132,6 +132,8 @@
 
     &__title { margin-top: 8px; font-size: 24px; font-weight: 700; line-height: 1.2; }
 
+    &__details { margin: 6px 0 0; font-size: 15px; color: var(--fog); }
+
     &__texts { display: grid; margin-top: 8px; }
 
     &__text {

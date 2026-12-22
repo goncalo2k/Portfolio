@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { FiUpload, FiX } from 'react-icons/fi';
 import { messageOf, uploadImage } from './api';
 import type { AdminImage } from './api';
-import StackInput from './stack-input';
-import { matchStack } from './stack-names';
+import { matchName } from './match-name';
+import SuggestInput from './suggest-input';
 import { preparePhoto, uniqueName } from './prepare-photo';
 
 type Item = {
@@ -83,7 +83,7 @@ export default function Uploader({ takenNames, stacks, onUploaded }: {
             taken.add(name);
             patch(item.key, { status: 'uploading', error: undefined });
             try {
-                onUploaded(await uploadImage(item.blob!, name, item.description, hidden, matchStack(stack, stacks)));
+                onUploaded(await uploadImage(item.blob!, name, item.description, hidden, matchName(stack, stacks)));
                 remove(item);
             } catch (error) {
                 patch(item.key, { status: 'ready', error: messageOf(error) });
@@ -152,7 +152,7 @@ export default function Uploader({ takenNames, stacks, onUploaded }: {
                                 <input type='checkbox' checked={hidden} disabled={busy} onChange={(e) => setHidden(e.target.checked)} />
                                 Keep hidden from the site
                             </label>
-                            <StackInput label='Stack for these photos' placeholder='Stack (optional)' value={stack} stacks={stacks} disabled={busy} onChange={setStack} />
+                            <SuggestInput label='Stack for these photos' placeholder='Stack (optional)' value={stack} options={stacks} maxLength={60} disabled={busy} onChange={setStack} />
                         </div>
                     )}
                 </>
