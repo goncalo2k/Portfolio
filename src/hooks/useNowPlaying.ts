@@ -16,11 +16,11 @@ type Update = { fetchedAt: number } & (
 
 export type NowPlaying = { status: 'loading' } | Update;
 
-const POLL_MS = 30_000;
+const TICK_MS = 30_000;
 const MAX_LIVE_FAILURES = 3;
 
-// Changes are pushed over a WebSocket as they happen. The poll stays on underneath: it loads the
-// first state, catches seeks (which send no push), and covers for the socket when it is down.
+// Changes are pushed over a WebSocket as they happen. The page only
+// fetches the state when it opens, and polls while the socket is down.
 export default function useNowPlaying(): NowPlaying {
     const [state, setState] = useState<NowPlaying>({ status: 'loading' });
 
@@ -28,8 +28,9 @@ export default function useNowPlaying(): NowPlaying {
         let controller: AbortController | undefined;
         let socket: WebSocket | undefined;
         let failures = 0;
+        let awaitingPong = false;
 
-        // Poll responses are cached for a few seconds, so one can be older than the last push.
+        // These responses are cached for a few seconds, so one can be older than the last push.
         const apply = (next: Update) =>
             setState((prev) => (prev.status !== 'loading' && next.fetchedAt < prev.fetchedAt ? prev : next));
 
@@ -56,9 +57,14 @@ export default function useNowPlaying(): NowPlaying {
             if (socket || failures >= MAX_LIVE_FAILURES) return;
             const opened = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/spotify/live`);
             socket = opened;
-            opened.onopen = () => { failures = 0; };
+            opened.onopen = () => {
+                failures = 0;
+                awaitingPong = false;
+            };
             opened.onmessage = ({ data }) => {
-                if (socket === opened && data !== 'pong') apply(JSON.parse(data));
+                if (socket !== opened) return;
+                awaitingPong = false;
+                if (data !== 'pong') apply(JSON.parse(data));
             };
             opened.onclose = () => {
                 if (socket !== opened) return;
@@ -67,12 +73,18 @@ export default function useNowPlaying(): NowPlaying {
             };
         };
 
-        // Each poll also keeps the socket alive, or reopens it after a drop.
         const tick = () => {
             if (document.hidden) return;
+            if (socket?.readyState === WebSocket.OPEN && !awaitingPong) {
+                awaitingPong = true;
+                socket.send('ping');
+                return;
+            }
+            // An unanswered ping means the connection died without closing.
+            if (awaitingPong) disconnect();
+            awaitingPong = false;
             load();
-            if (socket?.readyState === WebSocket.OPEN) socket.send('ping');
-            else connect();
+            connect();
         };
 
         const onVisibility = () => {
@@ -82,7 +94,7 @@ export default function useNowPlaying(): NowPlaying {
         };
 
         tick();
-        const id = window.setInterval(tick, POLL_MS);
+        const id = window.setInterval(tick, TICK_MS);
         document.addEventListener('visibilitychange', onVisibility);
         return () => {
             controller?.abort();

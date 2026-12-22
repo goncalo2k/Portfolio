@@ -39,17 +39,25 @@ export class NowPlayingHub extends DurableObject<LiveEnv> {
 	async fetch(): Promise<Response> {
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.ctx.acceptWebSocket(server);
-		if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now());
+		// Covers a change between the page loading its first state and this socket opening.
+		this.ctx.waitUntil(this.sendState([server]));
+		// An overdue alarm counts as missing: one can be left behind if the server stopped before it ran.
+		const now = Date.now();
+		if (((await this.ctx.storage.getAlarm()) ?? 0) < now) await this.ctx.storage.setAlarm(now);
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
 	// The webhook only says that something changed: it has no cover art or link, so read the full state.
 	async refresh(): Promise<void> {
-		if (!this.ctx.getWebSockets().length) return;
+		await this.sendState(this.ctx.getWebSockets());
+	}
+
+	private async sendState(sockets: WebSocket[]): Promise<void> {
+		if (!sockets.length) return;
 		const state = await fetchNowPlaying(this.env);
 		if (state.status === "offline") return;
 		const message = JSON.stringify(state);
-		for (const socket of this.ctx.getWebSockets()) {
+		for (const socket of sockets) {
 			try {
 				socket.send(message);
 			} catch {
@@ -58,10 +66,16 @@ export class NowPlayingHub extends DurableObject<LiveEnv> {
 		}
 	}
 
-	// Keeps the provider checking Spotify every few seconds for as long as a tab is open.
+	// Runs when the first tab opens, then every minute while one stays open. The request also signs
+	// this site up for the provider's webhooks if it is not already, and keeps the provider checking
+	// Spotify every few seconds.
 	async alarm(): Promise<void> {
 		if (!this.ctx.getWebSockets().length) return;
-		await this.requestWatch();
+		if (!(await this.requestWatch())) {
+			// No pushes would come, so drop the tabs back to polling. They reconnect on their next poll.
+			for (const socket of this.ctx.getWebSockets()) socket.close(1013, "live updates unavailable");
+			return;
+		}
 		await this.ctx.storage.setAlarm(Date.now() + RENEW_MS);
 	}
 
@@ -70,10 +84,10 @@ export class NowPlayingHub extends DurableObject<LiveEnv> {
 		if (code !== 1006) socket.close(code === 1005 ? 1000 : code);
 	}
 
-	private async requestWatch(): Promise<void> {
+	private async requestWatch(): Promise<boolean> {
 		const secret = this.env.SPOTIFY_WEBHOOK_SECRET;
-		if (!secret) return;
-		const body = JSON.stringify({ requestedAt: Date.now() });
+		if (!secret) return false;
+		const body = JSON.stringify({ requestedAt: Date.now(), webhookUrl: `${this.env.SITE_URL}${WEBHOOK_PATH}` });
 		try {
 			const response = await fetch(`${providerUrl(this.env)}/spotify/watch`, {
 				method: "POST",
@@ -82,8 +96,10 @@ export class NowPlayingHub extends DurableObject<LiveEnv> {
 			});
 			if (!response.ok) console.warn(`[spotify] watch refused: ${response.status}`);
 			await response.body?.cancel();
+			return response.ok;
 		} catch (error) {
 			console.warn(`[spotify] watch failed: ${error instanceof Error ? error.message : String(error)}`);
+			return false;
 		}
 	}
 }

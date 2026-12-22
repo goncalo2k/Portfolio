@@ -37,14 +37,14 @@ The project uses pnpm by default. If you prefer npm or yarn, delete the existing
 
 ## Worker APIs
 
-The Worker serves two public, read-only endpoints that the page polls, and pushes track changes in between. Both endpoints call upstream services server-side and cache briefly at the edge, so the browser never needs CORS access or tokens.
+The Worker serves two public, read-only endpoints that the page loads its data from, and pushes track changes to open tabs. Both endpoints call upstream services server-side and cache briefly at the edge, so the browser never needs CORS access or tokens.
 
 - `GET /api/photos`: every visible photo from the image-gallery API (`IMAGE_GALLERY_URL`), cached for 5 minutes.
 - `GET /api/spotify/now-playing`: the current Spotify track from the provider's public `/spotify/currently-playing` (`SPOTIFY_PROVIDER_URL`), normalised to `{ status: "playing" | "paused" | "idle" | "offline", ... }` and cached for 15 seconds.
-- `GET /api/spotify/live`: a WebSocket that sends the same shape whenever the track changes, starts or stops. While a tab is open, the `NowPlayingHub` Durable Object asks the provider to check Spotify every 3 seconds.
+- `GET /api/spotify/live`: a WebSocket that sends the same shape whenever the track changes, starts, stops or jumps. The page only polls every 30 seconds while this is down. While a tab is open, the `NowPlayingHub` Durable Object asks the provider to check Spotify every 3 seconds.
 - `POST /api/spotify/webhook`: receives the provider's signed webhooks and passes them on to the open tabs.
 
-Live updates need the `SPOTIFY_WEBHOOK_SECRET` secret, with the same value as the provider's `WEBHOOK_SIGNING_SECRET`, and one webhook subscription on the provider for `https://goncalo2k.com/api/spotify/webhook` (see its README). Without the secret, `/live` answers 503 and the page only polls.
+Live updates need the `SPOTIFY_WEBHOOK_SECRET` secret, with the same value as the provider's `WEBHOOK_SIGNING_SECRET`. The Worker signs itself up for the webhooks at `SITE_URL` when the first tab opens. Without the secret, `/live` answers 503 and the page only polls.
 
 Both URLs are plain `vars` in `wrangler.jsonc`. Never put the provider's admin token in a `VITE_` variable: those are built into the public bundle.
 
