@@ -28,9 +28,25 @@
         i { width: 8px; height: 8px; border-radius: 50%; background: #B3A79E; flex: none; }
     }
 
-    &--playing &__state i {
-        background: #1ED760;
-        animation: now-playing-pulse 1.6s ease-in-out infinite;
+    &__bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 12px;
+        flex: none;
+
+        b {
+            width: 3px;
+            height: 4px;
+            border-radius: 2px;
+            background: #1ED760;
+            animation: now-playing-bar 0.9s ease-in-out infinite;
+
+            &:nth-child(2) { height: 10px; animation-delay: 0.2s; }
+            &:nth-child(3) { height: 6px; animation-delay: 0.4s; }
+        }
+
+        @media (prefers-reduced-motion: reduce) { b { animation: none; } }
     }
 
     &__body {
@@ -44,10 +60,30 @@
         width: 88px;
         height: 88px;
         border-radius: 6px;
-        object-fit: cover;
-        display: block;
+        position: relative;
+        overflow: hidden;
         background: #3A2F28;
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: filter 0.3s ease, transform 0.3s ease;
+        }
+    }
+
+    // Scaled up so the blur does not fade out at the edges of the cover.
+    &--paused &__cover img { filter: blur(4px) brightness(0.65); transform: scale(1.15); }
+
+    &__pause {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 32px;
+        height: 32px;
+        color: #F4EEE9;
     }
 
     &__title {
@@ -82,4 +118,9 @@
     }
 }
 
-@keyframes now-playing-pulse { 50% { opacity: 0.35; } }
+@keyframes now-playing-bar {
+    0%, 100% { height: 4px; }
+    25% { height: 10px; }
+    50% { height: 6px; }
+    75% { height: 12px; }
+}

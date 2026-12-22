@@ -7,7 +7,7 @@
     ul { list-style: none; margin: 0; padding: 0; }
     button:disabled { opacity: 0.5; cursor: default; }
 
-    textarea, input[type='search'] {
+    textarea, select, input[type='search'], input[type='text'] {
         width: 100%;
         padding: 10px 12px;
         border: 1px solid var(--line);
@@ -36,6 +36,29 @@
     &__muted { color: var(--fog); font-size: 15px; }
     &__error { color: var(--danger); font-size: 15px; }
 
+    &__filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 12px 20px;
+        margin-top: 40px;
+
+        input[type='search'] { flex: 1 1 280px; width: auto; }
+
+        label { flex: 0 1 220px; display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+        select { min-height: 44px; font-weight: 400; text-overflow: ellipsis; }
+
+        // Side by side below the search on phones.
+        @media (max-width: 640px) {
+            input[type='search'] { flex-basis: 100%; }
+            label { flex: 1 1 0; }
+        }
+    }
+
+    &__fields { display: grid; gap: 8px; }
+
+    &__hint { margin: 0 0 20px; }
+
     &__toolbar {
         position: sticky;
         top: 0;
@@ -44,12 +67,13 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 12px 20px;
-        margin: 40px 0 20px;
+        margin: 12px 0 20px;
         padding: 12px 0;
         background: var(--bg);
         border-bottom: 1px solid var(--line);
 
-        input[type='search'] { flex: 1 1 240px; width: auto; }
+        // Keeps the actions together at the end of the row.
+        > span { margin-right: auto; }
     }
 
     &__all { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
@@ -107,8 +131,9 @@
         &::backdrop { background: rgb(0 0 0 / 0.5); }
 
         h2 { font-size: 24px; }
-        > div { display: flex; justify-content: flex-end; align-items: center; gap: 20px; margin-top: 24px; }
     }
+
+    &__dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px 20px; margin-top: 24px; }
 }
 
 .uploader {
@@ -145,7 +170,14 @@
         }
     }
 
-    &__submit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+    &__submit {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+
+        .admin__suggest { flex: 0 1 240px; width: auto; }
+    }
 
     &__preview {
         width: 96px;
@@ -182,6 +214,34 @@
 
     &--hidden &__photo img { opacity: 0.45; }
 
+    &--movable { position: relative; }
+    &--movable &__photo { cursor: grab; }
+
+    // A line in the gap on the side where the dragged photo would land.
+    &--drop-before::before, &--drop-after::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        border-radius: 2px;
+        background: var(--orange-strong);
+    }
+
+    &--drop-before::before { left: -12px; }
+    &--drop-after::before { right: -12px; }
+
+    &__place {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 6px;
+
+        input[type='text'] { width: 52px; padding: 8px 4px; text-align: center; }
+        .admin__icon { width: 36px; }
+        .admin__link { margin-left: auto; }
+    }
+
     &__badge {
         position: absolute;
         top: 10px;
@@ -195,6 +255,10 @@
     }
 
     &--selected &__photo { outline: 3px solid var(--orange-strong); outline-offset: 2px; }
+
+    &__stack { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 600; }
+
+    &__details { margin: 0; font-size: 14px; color: var(--fog); }
 
     &__description { margin: 0; font-size: 15px; line-height: 1.45; }
 
@@ -210,5 +274,13 @@
         span:last-child { flex-shrink: 0; }
     }
 
-    &__actions { display: flex; gap: 20px; margin-top: auto; }
+    &__actions { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: auto; }
+}
+
+.date-input {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) 76px;
+    gap: 8px;
+
+    select, input[type='text'] { padding-inline: 8px; }
 }

@@ -1,8 +1,14 @@
 import { ADMIN_PATH, handleAdmin, type AdminEnv } from "./admin";
+import { connectLive, LIVE_PATH, receiveWebhook, WEBHOOK_PATH, type LiveEnv } from "./live";
+import { fetchNowPlaying } from "./now-playing";
+
+export { NowPlayingHub } from "./live";
+import { fetchService, PHOTO_PATH, photoUrl, servePhoto, usesServiceToken, type ServiceEnv } from "./services";
 
 const PHOTOS_PATH = "/api/photos";
 const NOW_PLAYING_PATH = "/api/spotify/now-playing";
 const NOW_PLAYING_TTL = 15;
+const PHOTOS_TTL = 60;
 const PAGE_SIZE = 100;
 const MAX_PHOTOS = 2000;
 
@@ -12,6 +18,11 @@ type GalleryImage = {
 	description?: string;
 	contentType?: string;
 	createdAt?: string;
+	stack?: string;
+	stackPosition?: number;
+	rotation?: number;
+	takenOn?: string;
+	location?: string;
 };
 
 type GalleryList = { data?: GalleryImage[]; total?: number };
@@ -20,15 +31,23 @@ export type Photo = {
 	id: string;
 	src: string;
 	alt: string;
-	takenAt?: string;
+	/** As exactly as it is known: 2019, 2019-06 or 2019-06-14. */
+	takenOn?: string;
+	location?: string;
+	stack?: string;
+	stackPosition?: number;
 };
 
 // The gallery API is called from the worker, not the browser: no CORS setup needed,
-// and the list response is cached at the edge for a few minutes.
-async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+// and on the live site the list is cached at the edge for a moment.
+async function listPhotos(request: Request, env: ServiceEnv, ctx: ExecutionContext): Promise<Response> {
+	// The live site keeps the list for a minute. Every change made in its backoffice drops that copy, but only in the
+	// data centre that handled it, so the minute is the longest anyone else can wait. Staging and local dev, which use
+	// a closed gallery, keep nothing: they are for checking changes, and the gallery can also change without them.
+	const keep = !usesServiceToken(env);
 	const cache = caches.default;
 	const cacheKey = new Request(new URL(PHOTOS_PATH, request.url).toString());
-	const cached = await cache.match(cacheKey).catch(() => undefined);
+	const cached = keep && (await cache.match(cacheKey).catch(() => undefined));
 	if (cached) return cached;
 
 	const unavailable = (reason: string) => {
@@ -43,7 +62,7 @@ async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Pr
 	const images: GalleryImage[] = [];
 	try {
 		for (let offset = 0; offset < MAX_PHOTOS; offset += PAGE_SIZE) {
-			const upstream = await fetch(`${base}/images?limit=${PAGE_SIZE}&offset=${offset}`, {
+			const upstream = await fetchService(env, `${base}/images?limit=${PAGE_SIZE}&offset=${offset}`, {
 				headers: { accept: "application/json" },
 			});
 			if (!upstream.ok) return unavailable(`upstream status ${upstream.status}`);
@@ -62,94 +81,32 @@ async function listPhotos(request: Request, env: Env, ctx: ExecutionContext): Pr
 		.filter((img) => img.id && (img.contentType ?? "image/").startsWith("image/"))
 		.map((img) => ({
 			id: img.id!,
-			src: `${base}/images/${encodeURIComponent(img.id!)}`,
+			src: photoUrl(env, base, img.id!, img.rotation),
 			alt: img.description || img.name || "Analog photograph",
-			takenAt: img.createdAt,
+			takenOn: img.takenOn,
+			location: img.location,
+			stack: img.stack,
+			stackPosition: img.stackPosition,
 		}));
 
 	const response = Response.json(
 		{ photos },
-		{ headers: { "cache-control": "public, max-age=300" } },
+		// Browsers ask every time, so a change in the backoffice shows on the next reload.
+		{ headers: { "cache-control": keep ? `public, max-age=0, s-maxage=${PHOTOS_TTL}` : "no-store" } },
 	);
-	ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => undefined));
+	if (keep) ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => undefined));
 	return response;
-}
-
-export type NowPlaying =
-	| { status: "offline" }
-	| { status: "idle" }
-	| {
-			status: "playing" | "paused";
-			track: string;
-			artists: string[];
-			album?: string;
-			artUrl?: string;
-			url?: string;
-			progressMs: number;
-			durationMs: number;
-			fetchedAt: number;
-	  };
-
-type SpotifyArtist = { name?: string };
-type SpotifyImage = { url?: string; width?: number };
-type SpotifyItem = {
-	name?: string;
-	duration_ms?: number;
-	artists?: SpotifyArtist[];
-	album?: { name?: string; images?: SpotifyImage[] };
-	show?: { name?: string; images?: SpotifyImage[] };
-	images?: SpotifyImage[];
-	external_urls?: { spotify?: string };
-};
-type SpotifyCurrentlyPlaying = {
-	is_playing?: boolean;
-	isPlaying?: boolean;
-	progress_ms?: number;
-	item?: SpotifyItem | null;
-};
-
-// The provider passes Spotify's raw JSON through, except for "nothing playing", which is
-// { isPlaying: false }. Normalise both into one small shape for the card.
-function toNowPlaying(raw: SpotifyCurrentlyPlaying): NowPlaying {
-	const item = raw.item;
-	const playing = raw.is_playing ?? raw.isPlaying ?? false;
-	if (!item || !item.name) return { status: "idle" };
-	const images = item.album?.images ?? item.images ?? item.show?.images ?? [];
-	// Spotify lists art largest first; the card shows it at 48px, so take a small one.
-	const art = [...images].reverse().find((img) => (img.width ?? 0) >= 64) ?? images[0];
-	return {
-		status: playing ? "playing" : "paused",
-		track: item.name,
-		artists: (item.artists ?? []).map((a) => a.name ?? "").filter(Boolean),
-		album: item.album?.name ?? item.show?.name,
-		artUrl: art?.url,
-		url: item.external_urls?.spotify,
-		progressMs: raw.progress_ms ?? 0,
-		durationMs: item.duration_ms ?? 0,
-		fetchedAt: Date.now(),
-	};
 }
 
 // Proxied through the worker: no CORS dependency on the provider, and a short edge cache
 // so visitors don't each trigger a Spotify API call.
-async function nowPlaying(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function nowPlaying(request: Request, env: ServiceEnv, ctx: ExecutionContext): Promise<Response> {
 	const cache = caches.default;
 	const cacheKey = new Request(new URL(NOW_PLAYING_PATH, request.url).toString());
 	const cached = await cache.match(cacheKey).catch(() => undefined);
 	if (cached) return cached;
 
-	let body: NowPlaying = { status: "offline" };
-	const base = (env.SPOTIFY_PROVIDER_URL ?? "").replace(/\/$/, "");
-	if (base) {
-		try {
-			const upstream = await fetch(`${base}/spotify/currently-playing`, { headers: { accept: "application/json" } });
-			if (upstream.ok) body = toNowPlaying((await upstream.json()) as SpotifyCurrentlyPlaying);
-			else console.warn(`[spotify] provider status ${upstream.status}: ${(await upstream.text()).slice(0, 200)}`);
-		} catch (error) {
-			console.warn(`[spotify] provider unreachable: ${error instanceof Error ? error.message : String(error)}`);
-		}
-	}
-
+	const body = await fetchNowPlaying(env);
 	const response = Response.json(body, { headers: { "cache-control": `public, max-age=${NOW_PLAYING_TTL}` } });
 	ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => undefined));
 	return response;
@@ -162,8 +119,17 @@ export default {
 		if (url.pathname === PHOTOS_PATH && request.method === "GET") {
 			return listPhotos(request, env, ctx);
 		}
+		if (url.pathname.startsWith(PHOTO_PATH) && request.method === "GET") {
+			return servePhoto(env, (env.IMAGE_GALLERY_URL ?? "").replace(/\/$/, ""), url.pathname.slice(PHOTO_PATH.length));
+		}
 		if (url.pathname === NOW_PLAYING_PATH && request.method === "GET") {
 			return nowPlaying(request, env, ctx);
+		}
+		if (url.pathname === LIVE_PATH && request.method === "GET") {
+			return connectLive(request, env);
+		}
+		if (url.pathname === WEBHOOK_PATH && request.method === "POST") {
+			return receiveWebhook(request, env, ctx);
 		}
 		if (url.pathname.startsWith(ADMIN_PATH)) {
 			// Drop the cached public list, so a change shows on the site without waiting for it to expire.
@@ -175,4 +141,4 @@ export default {
 		}
 		return new Response(null, { status: 404 });
 	},
-} satisfies ExportedHandler<AdminEnv>;
+} satisfies ExportedHandler<AdminEnv & LiveEnv & ServiceEnv>;

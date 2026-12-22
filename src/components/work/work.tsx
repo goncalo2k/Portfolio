@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { experienceData } from '../../data/experience';
 import { skillArea, skillAreas } from '../../data/skill-areas';
 import type { SkillArea } from '../../data/skill-areas';
@@ -39,17 +40,36 @@ function Stack({ tech, skills }: { tech: string[]; skills: string[] }) {
     );
 }
 
+// The company's logo, with a light version for dark mode when there is one.
+// A tile logo is a square image with its own background, so its corners get rounded.
+// Its first letter stands in when there is no logo or it fails to load.
+function CompanyLogo({ company, src, darkSrc, tile }: { company: string; src?: string; darkSrc?: string; tile?: boolean }) {
+    const [failed, setFailed] = useState(false);
+    if (!src || failed) {
+        return <span className='job__logo job__logo--monogram' aria-hidden='true'>{company.charAt(0)}</span>;
+    }
+    return (
+        <picture className={tile ? 'job__logo job__logo--tile' : 'job__logo'}>
+            {darkSrc && <source srcSet={darkSrc} media='(prefers-color-scheme: dark)' />}
+            <img src={src} alt='' width='27' height='27' onError={() => setFailed(true)} />
+        </picture>
+    );
+}
+
 function Job({ job }: { job: Experience }) {
     const city = job.location.split(',')[0];
     return (
         <article className='job'>
             <div className='job__when'>{period(job)}</div>
             <div>
-                <h3 className='job__title'>
-                    {job.position}
-                    {job.current && <span className='job__now'>Now</span>}
-                </h3>
-                <p className='job__where'>{job.company}, {city}</p>
+                <div className='job__head'>
+                    <CompanyLogo company={job.company} src={job.companyLogoUrl} darkSrc={job.companyLogoDarkUrl} tile={job.companyLogoTile} />
+                    <h3 className='job__title'>
+                        {job.position}
+                        {job.current && <span className='job__now'>Now</span>}
+                    </h3>
+                    <p className='job__where'>{job.company}, {city}</p>
+                </div>
                 <p className='job__summary'>{job.description}</p>
                 <ul className='job__did'>
                     {job.responsibilities.map((r) => <li key={r}>{tidy(r)}</li>)}

@@ -8,6 +8,39 @@
     // Lines up with the first line of the role title (22px at line-height 1.2).
     &__when { color: var(--fog); font-size: 15px; line-height: 1.55; padding-top: 2px; }
 
+    // Logo in its own column, centred against the title and company line together,
+    // however many lines the title wraps to.
+    &__head {
+        display: grid;
+        grid-template-columns: 27px minmax(0, 1fr);
+        column-gap: 14px;
+        align-items: center;
+    }
+
+    &__logo {
+        grid-row: 1 / span 2;
+        display: block;
+        width: 27px;
+        height: 27px;
+
+        img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+        // A square image with its own background.
+        &--tile img { border-radius: 5px; object-fit: cover; }
+
+        // Only shown when a logo is missing or fails to load.
+        &--monogram {
+            display: grid;
+            place-items: center;
+            border-radius: 6px;
+            background: var(--orange);
+            color: var(--ink);
+            font-weight: 800;
+            font-size: 13px;
+            line-height: 1;
+        }
+    }
+
     &__title {
         font-size: 22px;
         font-weight: 700;
@@ -28,7 +61,7 @@
         vertical-align: 3px;
     }
 
-    & &__where { margin: 4px 0 0; font-size: 16px; font-weight: 500; color: var(--fog); }
+    & &__where { grid-column: 2; margin: 4px 0 0; font-size: 16px; font-weight: 500; color: var(--fog); }
 
     & &__summary { margin: 14px 0 8px; max-width: 64ch; }
 
@@ -60,7 +93,7 @@
 
     > div {
         display: grid;
-        grid-template-columns: 10em minmax(0, 1fr);
+        grid-template-columns: 11em minmax(0, 1fr);
         gap: 12px;
 
         @media (max-width: 600px) { grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -74,7 +107,6 @@
         &--frontend { color: var(--area-frontend); }
         &--backend { color: var(--area-backend); }
         &--data { color: var(--area-data); }
-        &--cloud { color: var(--area-cloud); }
         &--lang { color: var(--area-lang); }
         &--test { color: var(--area-test); }
         &--platform { color: var(--area-platform); }

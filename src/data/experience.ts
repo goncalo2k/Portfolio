@@ -5,6 +5,7 @@ export const experienceData: Experience[] = [
         id: 'exp-0',
         company: 'McKinsey & Company',
         companyLogoUrl: '/mckinsey.png',
+        companyLogoTile: true,
         position: 'Software Engineer II',
         startDate: 'December 2026',
         endDate: 'Moment',
@@ -13,15 +14,17 @@ export const experienceData: Experience[] = [
         description: 'Leading the MineSpans platform end to end',
         responsibilities: [
             'Responsible for leading the MineSpans platform, from data entry to processing, modeling, reporting and the client delivery system, end to end.',
-            'Responsible for enabling all relevant parts of the system with MCP connectors, to empower company-wide tools with the knowledge generated from the data model.'
+            'Responsible for enabling all relevant parts of the system with MCP connectors, to empower company-wide tools with the knowledge generated from the data model.',
+            'Helped plan the migration from Azure to Cloudflare.'
         ],
-        technologies: ['MCP'],
+        technologies: ['.NET', 'React', 'Vue', 'Python', 'MCP', 'Azure', 'Cloudflare'],
         skills: ['Platform ownership', 'Team lead', 'Client work']
     },
     {
         id: 'exp-1',
         company: 'Deloitte',
         companyLogoUrl: '/deloitte.png',
+        companyLogoDarkUrl: '/deloitte-dark.png',
         position: 'Software Engineer - Tech Consultant',
         startDate: 'September 2024',
         endDate: 'December 2026',
@@ -44,6 +47,7 @@ export const experienceData: Experience[] = [
         id: 'exp-2',
         company: 'Deloitte',
         companyLogoUrl: '/deloitte.png',
+        companyLogoDarkUrl: '/deloitte-dark.png',
         position: 'Software Engineer - Intern',
         startDate: 'February 2024',
         endDate: 'July 2024',
@@ -61,6 +65,7 @@ export const experienceData: Experience[] = [
         id: 'exp-3',
         company: 'Deloitte',
         companyLogoUrl: '/deloitte.png',
+        companyLogoDarkUrl: '/deloitte-dark.png',
         position: 'Salesforce Developer Intern',
         startDate: 'July 2023',
         endDate: 'July 2023',

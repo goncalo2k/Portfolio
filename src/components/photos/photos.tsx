@@ -1,22 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
+import type { PanInfo } from 'motion/react';
 import { FiChevronLeft, FiChevronRight, FiX } from 'react-icons/fi';
 import usePhotos from '../../hooks/usePhotos';
 import type { Photo } from '../../hooks/usePhotos';
+import { formatDetails } from '../../utils/photo-details';
+import Story from '../story/story';
+import { useStory } from '../story/use-story';
 import './photos.scss';
 
-const GRID_COUNT = 9;
-
 const frameLabel = (i: number) => `${i + 1}`;
-
-const formatDate = (iso?: string) => {
-    if (!iso) return undefined;
-    const date = new Date(iso.replace(' ', 'T') + (iso.endsWith('Z') ? '' : 'Z'));
-    return Number.isNaN(date.getTime())
-        ? undefined
-        : date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-};
 
 // Overlays can stack (library, then a photo on top), so count scroll locks instead of toggling.
 let scrollLocks = 0;
@@ -31,6 +25,14 @@ function useScrollLock() {
     }, []);
 }
 
+// How far a swipe on the enlarged photo has to go to change photo, and how closely the photo follows it.
+const SWIPE_DISTANCE = 50;
+const SWIPE_FOLLOW = 0.4;
+
+const isSideways = ({ offset }: PanInfo) => Math.abs(offset.x) > Math.abs(offset.y);
+// While pinch-zoomed, a sideways drag is for looking around the photo.
+const isZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
+
 function Lightbox({ photos, index, onClose, onMove }: {
     photos: Photo[];
     index: number;
@@ -39,14 +41,36 @@ function Lightbox({ photos, index, onClose, onMove }: {
 }) {
     const photo = photos[index];
     useScrollLock();
+    const x = useMotionValue(0);
+    const swiped = useRef(false);
+
+    const trackSwipe = (info: PanInfo) => {
+        if (Math.hypot(info.offset.x, info.offset.y) > 6) swiped.current = true;
+    };
+    const onPan = (_: PointerEvent, info: PanInfo) => {
+        trackSwipe(info);
+        if (photos.length > 1 && !isZoomed()) x.set(isSideways(info) ? info.offset.x * SWIPE_FOLLOW : 0);
+    };
+    const onPanEnd = (e: PointerEvent, info: PanInfo) => {
+        trackSwipe(info);
+        const change = e.type !== 'pointercancel' && photos.length > 1 && !isZoomed()
+            && isSideways(info) && Math.abs(info.offset.x) > SWIPE_DISTANCE;
+        // On a change the photo fades out where it was let go, and the next one starts centred.
+        if (change) onMove(info.offset.x < 0 ? 1 : -1);
+        else animate(x, 0, { duration: 0.2, ease: 'easeOut' });
+    };
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); }
-            if (e.key === 'ArrowRight') onMove(1);
-            if (e.key === 'ArrowLeft') onMove(-1);
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                // Neither the story's own key handling nor the browser may scroll the page behind.
+                e.stopPropagation();
+                e.preventDefault();
+                onMove(e.key === 'ArrowRight' ? 1 : -1);
+            }
         };
-        // Capture phase, so Esc closes the photo before the library underneath sees it.
+        // Capture phase, so Esc and the arrows stay with the photo instead of reaching the library or story underneath.
         window.addEventListener('keydown', onKey, true);
         return () => window.removeEventListener('keydown', onKey, true);
     }, [onClose, onMove]);
@@ -60,6 +84,13 @@ function Lightbox({ photos, index, onClose, onMove }: {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            onPan={onPan}
+            onPanEnd={onPanEnd}
+            onPointerDownCapture={() => { swiped.current = false; }}
+            onClickCapture={(e) => {
+                // The click at the end of a swipe must not close the photo. Keyboard clicks have detail 0.
+                if (swiped.current && e.detail > 0) e.stopPropagation();
+            }}
             onClick={onClose}
         >
             <button type='button' className='round-button close' aria-label='Close' onClick={onClose}>
@@ -72,11 +103,13 @@ function Lightbox({ photos, index, onClose, onMove }: {
                 </button>
             )}
             <figure className='lightbox-figure' onClick={(e) => e.stopPropagation()}>
-                <AnimatePresence mode='wait'>
+                <AnimatePresence mode='wait' onExitComplete={() => x.set(0)}>
                     <motion.img
                         key={photo.id}
                         src={photo.src}
                         alt={photo.alt}
+                        draggable={false}
+                        style={{ x }}
                         initial={{ opacity: 0, scale: 0.98 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0 }}
@@ -86,7 +119,7 @@ function Lightbox({ photos, index, onClose, onMove }: {
                 <figcaption>
                     <span className='frame-label'>{frameLabel(index)}</span>
                     <span className='caption'>{photo.alt}</span>
-                    {formatDate(photo.takenAt) && <span className='date'>{formatDate(photo.takenAt)}</span>}
+                    {formatDetails(photo) && <span className='date'>{formatDetails(photo)}</span>}
                 </figcaption>
             </figure>
             {photos.length > 1 && (
@@ -133,7 +166,7 @@ function Library({ photos, onClose, onOpen }: {
             className='photo-library'
             role='dialog'
             aria-modal='true'
-            aria-label='Photo library'
+            aria-label='Photos'
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
@@ -142,7 +175,7 @@ function Library({ photos, onClose, onOpen }: {
             <header className='photo-library-header'>
                 <div>
                     <span className='photo-library-title'>Photos</span>
-                    <span className='frame-label'>{photos.length} photos</span>
+                    <span className='frame-label'>{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</span>
                 </div>
                 <button type='button' className='round-button' aria-label='Close library' onClick={onClose}>
                     <FiX />
@@ -167,53 +200,48 @@ function Library({ photos, onClose, onOpen }: {
 
 export default function Photos() {
     const { status, photos } = usePhotos();
-    const [open, setOpen] = useState<number | null>(null);
+    // The enlarged photo, and the photos it pages through: a moment's stack, or everything.
+    const [open, setOpen] = useState<{ photos: Photo[]; index: number } | null>(null);
     const [libraryOpen, setLibraryOpen] = useState(false);
 
     const close = useCallback(() => setOpen(null), []);
     const closeLibrary = useCallback(() => setLibraryOpen(false), []);
+    const openPhoto = (from: Photo[], index: number) => setOpen({ photos: from, index });
     const move = useCallback(
-        (delta: number) => setOpen((i) => (i === null ? i : (i + delta + photos.length) % photos.length)),
-        [photos.length],
+        (delta: number) => setOpen((o) => o && { ...o, index: (o.index + delta + o.photos.length) % o.photos.length }),
+        [],
     );
 
-    // Nothing to show: leave the section out rather than render an empty grid.
-    if (status === 'error' || (status === 'ready' && photos.length === 0)) return null;
+    const moments = useStory(photos);
 
-    const featured = photos.slice(0, GRID_COUNT);
+    // Nothing to show: leave the section out rather than render an empty block.
+    if (status === 'error' || (status === 'ready' && photos.length === 0)) return null;
 
     return (
         <section id='photos' className='section photos'>
             <div className='wrap'>
                 <div className='section-head'>
                     <h2>Photos</h2>
-                    <p>Some frames from my film photography. Select one to see it larger.</p>
+                    <p>{moments.length > 0 ? 'A few moments that shaped me.' : 'From my film photography.'}</p>
+                    {status === 'ready' && (
+                        <button type='button' className='text-link photos__all' onClick={() => setLibraryOpen(true)}>
+                            Show all {photos.length} photos
+                        </button>
+                    )}
                 </div>
-                <div className='photos__grid'>
-                    {status === 'loading'
-                        ? Array.from({ length: GRID_COUNT }, (_, i) => <div key={i} className='photos__frame photos__frame--skeleton' />)
-                        : featured.map((photo, i) => (
-                            <button key={photo.id} type='button' className='photos__frame' onClick={() => setOpen(i)}
-                                aria-label={`Open photo: ${photo.alt}`}>
-                                <img src={photo.src} alt={photo.alt} loading='lazy' decoding='async' />
-                            </button>
-                        ))}
-                </div>
-                {status === 'ready' && photos.length > GRID_COUNT && (
-                    <button type='button' className='pill-button photos__all' onClick={() => setLibraryOpen(true)}>
-                        Show all {photos.length} photos
-                    </button>
-                )}
+                {status === 'loading'
+                    ? <div className='photos__loading' aria-hidden='true' />
+                    : <Story moments={moments} photos={photos} onOpen={openPhoto} />}
             </div>
 
             {createPortal(
                 <>
                     <AnimatePresence>
-                        {libraryOpen && <Library photos={photos} onClose={closeLibrary} onOpen={setOpen} />}
+                        {libraryOpen && <Library photos={photos} onClose={closeLibrary} onOpen={(index) => openPhoto(photos, index)} />}
                     </AnimatePresence>
                     <AnimatePresence>
-                        {open !== null && photos[open] && (
-                            <Lightbox photos={photos} index={open} onClose={close} onMove={move} />
+                        {open && (
+                            <Lightbox photos={open.photos} index={open.index} onClose={close} onMove={move} />
                         )}
                     </AnimatePresence>
                 </>,

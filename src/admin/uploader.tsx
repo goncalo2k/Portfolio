@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { FiUpload, FiX } from 'react-icons/fi';
 import { messageOf, uploadImage } from './api';
 import type { AdminImage } from './api';
+import { matchName } from './match-name';
+import SuggestInput from './suggest-input';
 import { preparePhoto, uniqueName } from './prepare-photo';
 
 type Item = {
@@ -14,14 +16,16 @@ type Item = {
     error?: string;
 };
 
-export default function Uploader({ takenNames, onUploaded }: {
+export default function Uploader({ takenNames, stacks, onUploaded }: {
     takenNames: string[];
+    stacks: string[];
     onUploaded: (image: AdminImage) => void;
 }) {
     const [items, setItems] = useState<Item[]>([]);
     const [dragging, setDragging] = useState(false);
     const [busy, setBusy] = useState(false);
     const [hidden, setHidden] = useState(false);
+    const [stack, setStack] = useState('');
     const previews = useRef(new Set<string>());
 
     useEffect(() => {
@@ -79,7 +83,7 @@ export default function Uploader({ takenNames, onUploaded }: {
             taken.add(name);
             patch(item.key, { status: 'uploading', error: undefined });
             try {
-                onUploaded(await uploadImage(item.blob!, name, item.description, hidden));
+                onUploaded(await uploadImage(item.blob!, name, item.description, hidden, matchName(stack, stacks)));
                 remove(item);
             } catch (error) {
                 patch(item.key, { status: 'ready', error: messageOf(error) });
@@ -148,6 +152,7 @@ export default function Uploader({ takenNames, onUploaded }: {
                                 <input type='checkbox' checked={hidden} disabled={busy} onChange={(e) => setHidden(e.target.checked)} />
                                 Keep hidden from the site
                             </label>
+                            <SuggestInput label='Stack for these photos' placeholder='Stack (optional)' value={stack} options={stacks} maxLength={60} disabled={busy} onChange={setStack} />
                         </div>
                     )}
                 </>

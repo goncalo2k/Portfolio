@@ -5,6 +5,11 @@ export type AdminImage = {
     description: string;
     createdAt?: string;
     hidden: boolean;
+    stack?: string;
+    stackPosition?: number;
+    rotation: number;
+    takenOn?: string;
+    location?: string;
 };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -18,21 +23,40 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const listImages = () => call<{ images: AdminImage[] }>('images').then((body) => body.images);
 
-export function uploadImage(file: Blob, name: string, description: string, hidden: boolean) {
+export function uploadImage(file: Blob, name: string, description: string, hidden: boolean, stack: string) {
     const form = new FormData();
     form.set('file', file, name);
     form.set('name', name);
     if (description.trim()) form.set('description', description.trim());
     if (hidden) form.set('hidden', 'true');
+    if (stack) form.set('stack', stack);
     return call<{ image: AdminImage }>('images', { method: 'POST', body: form }).then((body) => body.image);
 }
 
-export const updateImage = (id: string, changes: { description?: string; hidden?: boolean }) =>
+/** What to change on a photo. Null empties a field. */
+export type ImageChanges = {
+    description?: string;
+    hidden?: boolean;
+    stack?: string | null;
+    rotation?: number;
+    takenOn?: string | null;
+    location?: string | null;
+};
+
+export const updateImage = (id: string, changes: ImageChanges) =>
     call<{ image: AdminImage }>(`images/${id}`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(changes),
     }).then((body) => body.image);
+
+/** Saves the order of a stack: the ids of its photos, first one first. */
+export const orderStack = (stack: string, ids: string[]) =>
+    call<object>('images/order', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ stack, ids }),
+    });
 
 export const deleteImage = (id: string) => call<{ id: string }>(`images/${id}`, { method: 'DELETE' });
 
