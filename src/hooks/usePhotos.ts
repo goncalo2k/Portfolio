@@ -13,22 +13,30 @@ export type Photo = {
 
 type State = { status: 'loading' | 'ready' | 'error'; photos: Photo[] };
 
+// The opening screen and the Photos section show the same list, so they share one request.
+let request: Promise<Photo[]> | undefined;
+
+function loadPhotos(): Promise<Photo[]> {
+    // Always asks the server, so a change made in the backoffice shows on the next page load.
+    request ??= fetch('/api/photos', { cache: 'no-cache' })
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+        .then((body: { photos?: Photo[] }) => body.photos ?? []);
+    return request;
+}
+
 export default function usePhotos(): State {
     const [state, setState] = useState<State>({ status: 'loading', photos: [] });
 
     useEffect(() => {
-        const controller = new AbortController();
-        // Always asks the server, so a change made in the backoffice shows on the next page load.
-        fetch('/api/photos', { signal: controller.signal, cache: 'no-cache' })
-            .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-            .then((body: { photos?: Photo[] }) => setState({ status: 'ready', photos: body.photos ?? [] }))
+        let current = true;
+        loadPhotos()
+            .then((photos) => { if (current) setState({ status: 'ready', photos }); })
             .catch((error) => {
-                if (!controller.signal.aborted) {
-                    console.warn('[photos] could not load gallery', error);
-                    setState({ status: 'error', photos: [] });
-                }
+                request = undefined;
+                console.warn('[photos] could not load gallery', error);
+                if (current) setState({ status: 'error', photos: [] });
             });
-        return () => controller.abort();
+        return () => { current = false; };
     }, []);
 
     return state;

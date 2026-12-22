@@ -186,16 +186,6 @@
         }
     }
 
-    // The same thing in words, for screen readers.
-    &__position {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-
     @media (max-width: 860px) {
         --moment: max(52vw, min(85vw, 90vh));
 

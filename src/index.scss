@@ -14,6 +14,7 @@
   --area-frontend: light-dark(#E8834C, #F7A072);
   --area-backend: light-dark(#2D5BFF, #7C9BFF);
   --area-data: light-dark(#8B5CF6, #B69BFF);
+  --area-ai: light-dark(#0E7C7C, #3CCFCF);
   --area-lang: light-dark(#6E645D, #D8CEC6);
   --area-test: light-dark(#A16207, #E8C15A);
   --area-platform: light-dark(#D93A70, #FF7FA8);
@@ -79,6 +80,16 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.05; }
   }
 
   p { margin: 10px 0 0; color: var(--fog); max-width: 56ch; }
+}
+
+// Only for screen readers.
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 // A button that reads as a link.

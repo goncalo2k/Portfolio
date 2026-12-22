@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { connectLocalLive } from "./local-live";
 import { fetchNowPlaying, providerUrl } from "./now-playing";
 import { fetchService, type ServiceEnv } from "./services";
 
@@ -108,11 +109,12 @@ export class NowPlayingHub extends DurableObject<LiveEnv> {
 const hub = (env: LiveEnv) => env.NOW_PLAYING_HUB.getByName("main");
 
 export function connectLive(request: Request, env: LiveEnv): Response | Promise<Response> {
+	const isWebSocket = request.headers.get("upgrade")?.toLowerCase() === "websocket";
+	// Always false in a build, so this never reaches staging or the live site.
+	if (import.meta.env.DEV && isWebSocket && !env.SPOTIFY_WEBHOOK_SECRET) return connectLocalLive(env);
 	// Without the secret no webhook can arrive, so let the page rely on polling.
 	if (!env.SPOTIFY_WEBHOOK_SECRET) return Response.json({ error: "live updates are not set up" }, { status: 503 });
-	if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
-		return Response.json({ error: "expected a websocket" }, { status: 426 });
-	}
+	if (!isWebSocket) return Response.json({ error: "expected a websocket" }, { status: 426 });
 	return hub(env).fetch(request);
 }
 

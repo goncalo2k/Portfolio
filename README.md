@@ -44,7 +44,7 @@ The Worker serves two public, read-only endpoints that the page loads its data f
 - `GET /api/spotify/live`: a WebSocket that sends the same shape whenever the track changes, starts, stops or jumps. The page only polls every 30 seconds while this is down. While a tab is open, the `NowPlayingHub` Durable Object asks the provider to check Spotify every 3 seconds.
 - `POST /api/spotify/webhook`: receives the provider's signed webhooks and passes them on to the open tabs.
 
-Live updates need the `SPOTIFY_WEBHOOK_SECRET` secret, with the same value as the provider's `WEBHOOK_SIGNING_SECRET`. The Worker signs itself up for the webhooks at `SITE_URL` when the first tab opens. Without the secret, `/live` answers 503 and the page only polls.
+Live updates need the `SPOTIFY_WEBHOOK_SECRET` secret, with the same value as the provider's `WEBHOOK_SIGNING_SECRET`. The Worker signs itself up for the webhooks at `SITE_URL` when the first tab opens. Without the secret, `/live` answers 503 and the page only polls. In local dev, where webhooks cannot arrive, the local Worker checks the staging provider every 3 seconds while a tab is open and pushes changes over the same connection.
 
 Both URLs are plain `vars` in `wrangler.jsonc`. Never put the provider's admin token in a `VITE_` variable: those are built into the public bundle.
 
